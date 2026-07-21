@@ -313,12 +313,12 @@
   <nav class="sidebar-nav">
     <div class="nav-label">Main Menu</div>
 
-    <a href="#" class="nav-item active" data-page="transactions">
+    <a href="/transactions" class="nav-item <?php echo ($currentPage ?? '') === 'transactions' ? 'active' : ''; ?>" data-page="transactions">
       <i class="bi bi-receipt"></i>
       Transactions
     </a>
 
-    <a href="#" class="nav-item" data-page="analytics">
+    <a href="/analytics" class="nav-item <?php echo ($currentPage ?? '') === 'analytics' ? 'active' : ''; ?>" data-page="analytics">
       <i class="bi bi-graph-up-arrow"></i>
       Analytics
     </a>
@@ -346,8 +346,10 @@
     // User info from session
     let currentUser = `<?= $_SESSION['user']['username'] ?? 'User' ?>`;
     if (currentUser) {
-      document.getElementById('sidebarUserAvatar').innerText = currentUser.charAt(0).toUpperCase();
-      document.getElementById('sidebarUserName').innerText = currentUser;
+      const avatarEl = document.getElementById('sidebarUserAvatar');
+      const nameEl = document.getElementById('sidebarUserName');
+      if (avatarEl) avatarEl.innerText = currentUser.charAt(0).toUpperCase();
+      if (nameEl) nameEl.innerText = currentUser;
     }
 
     // Function to toggle sidebar
@@ -357,11 +359,11 @@
 
       if (newState) {
         sidebarWrapper.classList.add('open');
-        sidebarOverlay.classList.add('active');
+        if (sidebarOverlay) sidebarOverlay.classList.add('active');
         document.body.classList.add('sidebar-open');
       } else {
         sidebarWrapper.classList.remove('open');
-        sidebarOverlay.classList.remove('active');
+        if (sidebarOverlay) sidebarOverlay.classList.remove('active');
         document.body.classList.remove('sidebar-open');
       }
     };
@@ -375,32 +377,23 @@
     }
 
     // Toggle sidebar via overlay (mobile)
-    sidebarOverlay.addEventListener('click', function() {
-      window.toggleSidebar(false);
-    });
+    if (sidebarOverlay) {
+      sidebarOverlay.addEventListener('click', function() {
+        window.toggleSidebar(false);
+      });
+    }
 
     // Handle nav item clicks
     document.querySelectorAll('.sidebar-nav .nav-item').forEach(item => {
       item.addEventListener('click', function(e) {
-        e.preventDefault();
-
-        // Remove active class from all items
-        document.querySelectorAll('.sidebar-nav .nav-item').forEach(nav => {
-          nav.classList.remove('active');
-        });
-
-        // Add active class to clicked item
-        this.classList.add('active');
-
         // Close sidebar on mobile after navigation
         if (window.innerWidth < 768) {
+          // Don't prevent default for actual links
+          if (this.getAttribute('href') === '#') {
+            e.preventDefault();
+          }
           window.toggleSidebar(false);
         }
-
-        // Handle page navigation (you can expand this)
-        const page = this.dataset.page;
-        console.log('Navigating to:', page);
-        // window.location.href = '/' + page;
       });
     });
 
@@ -422,7 +415,7 @@
       resizeTimer = setTimeout(() => {
         if (window.innerWidth >= 768) {
           // On desktop, ensure overlay is hidden
-          sidebarOverlay.classList.remove('active');
+          if (sidebarOverlay) sidebarOverlay.classList.remove('active');
         }
       }, 250);
     });

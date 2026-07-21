@@ -10,6 +10,15 @@ $router->post('/user/role-update', '/users/role-update.php')->only('auth');
 
 $router->get('/home', '/home/index.php')->only('auth');
 
+// Transactions routes
+$router->get('/transactions', '/transactions/index.php')->only('auth');
+$router->post('/transactions/create', '/transactions/create.php')->only('auth');
+$router->post('/transactions/update', '/transactions/update.php')->only('auth');
+$router->post('/transactions/delete', '/transactions/delete.php')->only('auth');
+
+// Analytics route (placeholder)
+$router->get('/analytics', '/analytics/index.php')->only('auth');
+
 // $router->get('/register', '/registration/create.php')->only('guest');
 $router->post('/register', '/registration/store.php')->only('guest');
 

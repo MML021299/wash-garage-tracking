@@ -1,3 +1,113 @@
+<style>
+  .navbar-clay {
+    background: rgba(255, 255, 255, 0.98);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 8px 20px rgba(0, 50, 80, 0.08);
+    padding: 0.5rem 1rem;
+    border-bottom: 1px solid rgba(90, 169, 230, 0.2);
+  }
+
+  @media (min-width: 768px) {
+    .navbar-clay {
+      padding: 0.7rem 1.8rem;
+    }
+
+    body {
+      padding-top: 80px;
+    }
+  }
+
+  /* Navbar left section: Competitions label styling */
+  .navbar-competitions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 600;
+    font-size: 1.1rem;
+    color: #1f6390;
+    text-decoration: none;
+  }
+
+  .navbar-competitions i {
+    font-size: 1.2rem;
+    color: #5aa9e6;
+  }
+
+  @media (min-width: 576px) {
+    .navbar-competitions {
+      font-size: 1.25rem;
+      gap: 0.6rem;
+    }
+
+    .navbar-competitions i {
+      font-size: 1.35rem;
+    }
+  }
+
+  .navbar-competitions:hover {
+    color: #0f4b6e;
+  }
+
+  .avatar-circle {
+    width: 38px;
+    height: 38px;
+    background: linear-gradient(145deg, #7abff7, #5aa9e6);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 600;
+    font-size: 1rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    transition: transform 0.2s;
+    cursor: pointer;
+  }
+
+  @media (min-width: 768px) {
+    .avatar-circle {
+      width: 42px;
+      height: 42px;
+      font-size: 1.1rem;
+    }
+  }
+
+  .avatar-circle:hover {
+    transform: scale(1.02);
+  }
+
+  /* Profile dropdown */
+  .profile-dropdown .dropdown-menu {
+    min-width: 200px;
+    padding: 0.5rem 0;
+  }
+
+  .profile-dropdown .dropdown-item {
+    padding: 0.6rem 1.2rem;
+    color: #1f6390;
+    transition: all 0.2s;
+  }
+
+  .profile-dropdown .dropdown-item:hover {
+    background: rgba(90, 169, 230, 0.08);
+    color: #0a4b7a;
+  }
+
+  .profile-dropdown .dropdown-item i {
+    font-size: 1.1rem;
+  }
+
+  /* Responsive adjustments */
+  @media (max-width: 575px) {
+    .navbar-competitions span {
+      display: none;
+    }
+
+    .navbar-competitions i {
+      font-size: 1.3rem;
+    }
+  }
+</style>
 <!-- NAVBAR: Left side now has toggle button and brand -->
 <nav class="navbar navbar-expand navbar-clay fixed-top">
   <div class="container-fluid px-3 px-sm-4">
