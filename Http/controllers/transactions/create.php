@@ -121,9 +121,9 @@ try {
     'bay' => $transaction['bay'],
     'car_model' => $transaction['car_model_name'],
     'car_model_id' => $transaction['car_model_id'],
-    'date_in' => $transaction['date'],
+    'date_in' => date('M d, Y', strtotime($transaction['date'])), // FIXED: Now formatted as Month Day, Year
     'time_in' => date('h:i A', strtotime($transaction['time_in'])),
-    'date_completed' => $transaction['date_completed'] ? date('Y-m-d', strtotime($transaction['date_completed'])) : null,
+    'date_completed' => $transaction['date_completed'] ? date('M d, Y', strtotime($transaction['date_completed'])) : null, // FIXED: Now formatted as Month Day, Year
     'time_completed' => $transaction['time_completed'] ? date('h:i A', strtotime($transaction['time_completed'])) : '-',
     'status' => $transaction['status'],
     'paid' => $transaction['paid'] ?? 'No',

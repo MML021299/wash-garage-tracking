@@ -1037,9 +1037,37 @@
 
     // Format date for input
     function formatDateForInput(dateStr) {
-      if (!dateStr) return '';
-      const d = new Date(dateStr);
-      return d.toISOString().split('T')[0];
+      if (!dateStr || dateStr === '-') return '';
+
+      try {
+        // Try to parse the date string
+        let dateObj;
+
+        // If it's already in YYYY-MM-DD format
+        if (dateStr.match(/^\d{4}-\d{2}-\d{2}$/)) {
+          // Create date object in local timezone without timezone offset issues
+          const parts = dateStr.split('-').map(Number);
+          dateObj = new Date(parts[0], parts[1] - 1, parts[2]);
+        } else {
+          // Try to parse as MMM DD, YYYY or other formats
+          dateObj = new Date(dateStr);
+        }
+
+        // Check if date is valid
+        if (isNaN(dateObj.getTime())) {
+          console.warn('Invalid date string:', dateStr);
+          return '';
+        }
+
+        // Format as YYYY-MM-DD for input field
+        const year = dateObj.getFullYear();
+        const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const day = String(dateObj.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+      } catch (e) {
+        console.error('Error parsing date:', dateStr, e);
+        return '';
+      }
     }
 
     // Format time for input (from 12h to 24h)
@@ -1053,6 +1081,10 @@
         if (period === 'PM' && hours !== 12) hours += 12;
         if (period === 'AM' && hours === 12) hours = 0;
         return `${String(hours).padStart(2, '0')}:${minutes}`;
+      }
+      // If it's already in 24h format, return as is
+      if (timeStr.match(/^\d{2}:\d{2}$/)) {
+        return timeStr;
       }
       return timeStr;
     }
@@ -1178,7 +1210,7 @@
       if (transaction.status === 'Completed') {
         // If transaction has date_completed and time_completed, use them
         if (transaction.date_completed && transaction.date_completed !== '-') {
-          dateCompletedInput.value = formatDateForInput(transaction.date_completed);
+          document.getElementById('date_completed').value = formatDateForInput(transaction.date_completed);
         } else {
           // Otherwise set to current date
           const now = new Date();
