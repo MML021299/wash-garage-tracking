@@ -29,6 +29,14 @@
     const cancelServiceBtn = document.getElementById('cancelServiceBtn');
     const deleteServiceBtn = document.getElementById('deleteServiceBtn');
 
+    // Car Model related elements
+    const carSelect = document.getElementById('car_model');
+    const newCarContainer = document.getElementById('newCarInputContainer');
+    const newCarInput = document.getElementById('newCarInput');
+    const addCarBtn = document.getElementById('addCarBtn');
+    const cancelCarBtn = document.getElementById('cancelCarBtn');
+    const deleteCarBtn = document.getElementById('deleteCarBtn');
+
     // Status and completion fields
     const statusSelect = document.getElementById('status');
     const dateCompletedInput = document.getElementById('date_completed');
@@ -285,6 +293,193 @@
         // Re-enable button
         deleteServiceBtn.disabled = false;
         deleteServiceBtn.innerHTML = originalBtnHtml;
+      }
+    }
+
+    // ========== CAR MODEL MANAGEMENT ==========
+
+    carSelect.addEventListener('change', function() {
+      if (this.value === '__add_new__') {
+        newCarContainer.style.display = 'block';
+        setTimeout(() => {
+          newCarInput.focus();
+        }, 100);
+        const options = this.options;
+        for (let i = 0; i < options.length; i++) {
+          if (options[i].value && options[i].value !== '__add_new__') {
+            this.value = options[i].value;
+            break;
+          }
+        }
+        deleteCarBtn.style.display = 'none';
+      } else {
+        newCarContainer.style.display = 'none';
+        newCarInput.value = '';
+
+        const selectedOption = this.options[this.selectedIndex];
+        const carId = selectedOption ? selectedOption.dataset.carId : null;
+        const isAddNew = this.value === '__add_new__';
+        const hasValue = this.value && this.value !== '';
+
+        if (carId && !isAddNew && hasValue) {
+          deleteCarBtn.style.display = 'inline-flex';
+          deleteCarBtn.dataset.carId = carId;
+          deleteCarBtn.dataset.carName = this.value;
+        } else {
+          deleteCarBtn.style.display = 'none';
+        }
+      }
+    });
+
+    cancelCarBtn.addEventListener('click', function() {
+      newCarContainer.style.display = 'none';
+      newCarInput.value = '';
+      const options = carSelect.options;
+      if (options.length > 0 && options[0].value === '') {
+        carSelect.selectedIndex = 0;
+      }
+      deleteCarBtn.style.display = 'none';
+    });
+
+    addCarBtn.addEventListener('click', async function() {
+      const carName = newCarInput.value.trim();
+      if (!carName) {
+        showError('Please enter a car model');
+        newCarInput.focus();
+        newCarInput.style.borderColor = '#dc3545';
+        setTimeout(() => {
+          newCarInput.style.borderColor = '';
+        }, 2000);
+        return;
+      }
+
+      const options = carSelect.options;
+      for (let i = 0; i < options.length; i++) {
+        if (options[i].value.toLowerCase() === carName.toLowerCase()) {
+          carSelect.value = options[i].value;
+          showInfo('Car model already exists in the list', 'Info');
+          newCarContainer.style.display = 'none';
+          newCarInput.value = '';
+          const event = new Event('change');
+          carSelect.dispatchEvent(event);
+          return;
+        }
+      }
+
+      addCarBtn.disabled = true;
+      const originalBtnHtml = addCarBtn.innerHTML;
+      addCarBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Adding...';
+
+      try {
+        const response = await fetch('/car-models/create', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+          body: new URLSearchParams({
+            name: carName
+          })
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          if (result.exists) {
+            showInfo(`Car model "${carName}" already exists`);
+          } else {
+            const newOption = document.createElement('option');
+            newOption.value = result.carModel.name;
+            newOption.textContent = result.carModel.name;
+            newOption.dataset.carId = result.carModel.id;
+            carSelect.insertBefore(newOption, carSelect.options[carSelect.options.length - 1]);
+            showSuccess(`Car model "${carName}" added successfully`);
+          }
+
+          carSelect.value = carName;
+          newCarContainer.style.display = 'none';
+          newCarInput.value = '';
+          const event = new Event('change');
+          carSelect.dispatchEvent(event);
+        } else {
+          showError(result.message);
+        }
+      } catch (error) {
+        showError('An error occurred while adding the car model. Please try again.');
+        console.error('Error:', error);
+      } finally {
+        addCarBtn.disabled = false;
+        addCarBtn.innerHTML = originalBtnHtml;
+      }
+    });
+
+    newCarInput.addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addCarBtn.click();
+      }
+    });
+
+    newCarInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        cancelCarBtn.click();
+      }
+    });
+
+    deleteCarBtn.addEventListener('click', function() {
+      const carId = this.dataset.carId;
+      const carName = this.dataset.carName;
+
+      if (!carId) {
+        showError('No car model selected');
+        return;
+      }
+
+      executeCarDelete(carId, carName);
+    });
+
+    async function executeCarDelete(carId, carName) {
+      deleteCarBtn.disabled = true;
+      const originalBtnHtml = deleteCarBtn.innerHTML;
+      deleteCarBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Deleting...';
+
+      try {
+        const response = await fetch('/car-models/delete', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+          body: new URLSearchParams({
+            id: carId
+          })
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          showSuccess(result.message);
+
+          const options = carSelect.options;
+          for (let i = 0; i < options.length; i++) {
+            if (options[i].dataset && options[i].dataset.carId == carId) {
+              carSelect.remove(i);
+              break;
+            }
+          }
+
+          if (carSelect.options.length > 0) {
+            carSelect.selectedIndex = 0;
+          }
+
+          deleteCarBtn.style.display = 'none';
+        } else {
+          showError(result.message);
+        }
+      } catch (error) {
+        showError('An error occurred while deleting the car model. Please try again.');
+        console.error('Error:', error);
+      } finally {
+        deleteCarBtn.disabled = false;
+        deleteCarBtn.innerHTML = originalBtnHtml;
       }
     }
 
@@ -706,9 +901,9 @@
       dateCompletedInput.value = '';
       timeCompletedInput.value = '';
 
-      // Reset service dropdown to first option
-      const options = serviceSelect.options;
-      if (options.length > 0 && options[0].value === '') {
+      // Reset service dropdown
+      const serviceOptions = serviceSelect.options;
+      if (serviceOptions.length > 0 && serviceOptions[0].value === '') {
         serviceSelect.selectedIndex = 0;
       }
 
@@ -719,6 +914,16 @@
       // Hide delete service button
       deleteServiceBtn.style.display = 'none';
       deleteServiceBtn.disabled = false;
+
+      // Reset car dropdown
+      const carOptions = carSelect.options;
+      if (carOptions.length > 0 && carOptions[0].value === '') {
+        carSelect.selectedIndex = 0;
+      }
+      newCarContainer.style.display = 'none';
+      newCarInput.value = '';
+      deleteCarBtn.style.display = 'none';
+      deleteCarBtn.disabled = false;
 
       const today = new Date();
       document.getElementById('date_in').value = today.toISOString().split('T')[0];
@@ -737,12 +942,12 @@
       transactionId.value = transaction.id;
 
       // Set service select
-      const options = serviceSelect.options;
-      let found = false;
-      for (let i = 0; i < options.length; i++) {
-        if (options[i].value === transaction.service) {
-          serviceSelect.value = options[i].value;
-          found = true;
+      const serviceOptions = serviceSelect.options;
+      let serviceFound = false;
+      for (let i = 0; i < serviceOptions.length; i++) {
+        if (serviceOptions[i].value === transaction.service) {
+          serviceSelect.value = serviceOptions[i].value;
+          serviceFound = true;
           // Trigger change event to show delete button
           const event = new Event('change');
           serviceSelect.dispatchEvent(event);
@@ -750,7 +955,7 @@
         }
       }
       // If service not found in dropdown, add it temporarily
-      if (!found && transaction.service) {
+      if (!serviceFound && transaction.service) {
         const newOption = document.createElement('option');
         newOption.value = transaction.service;
         newOption.textContent = transaction.service;
@@ -761,7 +966,28 @@
         serviceSelect.dispatchEvent(event);
       }
 
-      // Fix amount parsing - remove ₱ symbol and any spaces
+      // Set car model select
+      const carOptions = carSelect.options;
+      let carFound = false;
+      for (let i = 0; i < carOptions.length; i++) {
+        if (carOptions[i].value === transaction.car_model) {
+          carSelect.value = carOptions[i].value;
+          carFound = true;
+          const event = new Event('change');
+          carSelect.dispatchEvent(event);
+          break;
+        }
+      }
+      if (!carFound && transaction.car_model) {
+        const newOption = document.createElement('option');
+        newOption.value = transaction.car_model;
+        newOption.textContent = transaction.car_model;
+        carSelect.insertBefore(newOption, carSelect.options[carSelect.options.length - 1]);
+        carSelect.value = transaction.car_model;
+        const event = new Event('change');
+        carSelect.dispatchEvent(event);
+      }
+
       let amountValue = transaction.amount || '';
       amountValue = amountValue.replace(/[₱,]/g, '').trim();
       const amountFloat = parseFloat(amountValue);
@@ -772,7 +998,6 @@
       }
 
       document.getElementById('bay').value = transaction.bay;
-      document.getElementById('car_model').value = transaction.car_model;
       document.getElementById('date_in').value = formatDateForInput(transaction.date_in);
       document.getElementById('time_in').value = formatTimeForInput(transaction.time_in);
       document.getElementById('status').value = transaction.status;
@@ -809,6 +1034,8 @@
       // Hide new service input
       newServiceContainer.style.display = 'none';
       newServiceInput.value = '';
+      newCarContainer.style.display = 'none';
+      newCarInput.value = '';
     }
 
     // ========== CRUD OPERATIONS ==========
@@ -889,6 +1116,24 @@
               newOption.textContent = result.newService.name;
               newOption.dataset.serviceId = result.newService.id;
               serviceSelect.insertBefore(newOption, serviceSelect.options[serviceSelect.options.length - 1]);
+            }
+          }
+
+          if (result.newCarModel) {
+            const options = carSelect.options;
+            let exists = false;
+            for (let i = 0; i < options.length; i++) {
+              if (options[i].value === result.newCarModel.name) {
+                exists = true;
+                break;
+              }
+            }
+            if (!exists) {
+              const newOption = document.createElement('option');
+              newOption.value = result.newCarModel.name;
+              newOption.textContent = result.newCarModel.name;
+              newOption.dataset.carId = result.newCarModel.id;
+              carSelect.insertBefore(newOption, carSelect.options[carSelect.options.length - 1]);
             }
           }
 
@@ -981,7 +1226,7 @@
     // Enter key to submit form
     form.addEventListener('keypress', function(e) {
       if (e.key === 'Enter') {
-        if (document.activeElement === newServiceInput) {
+        if (document.activeElement === newServiceInput || document.activeElement === newCarInput) {
           return;
         }
         e.preventDefault();

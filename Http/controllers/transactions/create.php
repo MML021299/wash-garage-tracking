@@ -56,6 +56,21 @@ try {
     $serviceId = $db->lastInsertId();
   }
 
+  // Handle car model - get or create
+  $carModelName = trim($_POST['car_model']);
+  if (empty($carModelName)) {
+    throw new Exception('Car model is required');
+  }
+
+  $existingCarModel = $db->query('SELECT id FROM car_models WHERE name = :name', ['name' => $carModelName])->find();
+
+  if ($existingCarModel) {
+    $carModelId = $existingCarModel['id'];
+  } else {
+    $db->query('INSERT INTO car_models (name) VALUES (:name)', ['name' => $carModelName]);
+    $carModelId = $db->lastInsertId();
+  }
+
   // Prepare data - handle date_completed and time_completed based on status
   $dateCompleted = null;
   $timeCompleted = null;
@@ -68,9 +83,9 @@ try {
 
   $data = [
     'service_id' => $serviceId,
+    'car_model_id' => $carModelId,
     'amount' => floatval($_POST['amount']),
     'bay' => $_POST['bay'],
-    'car_model' => trim($_POST['car_model']),
     'date' => $_POST['date_in'],
     'time_in' => $_POST['time_in'],
     'time_completed' => $timeCompleted,
@@ -80,8 +95,8 @@ try {
   ];
 
   // Insert into database
-  $sql = "INSERT INTO transactions (service_id, amount, bay, car_model, date, time_in, time_completed, date_completed, status, paid) 
-            VALUES (:service_id, :amount, :bay, :car_model, :date, :time_in, :time_completed, :date_completed, :status, :paid)";
+  $sql = "INSERT INTO transactions (service_id, car_model_id, amount, bay, date, time_in, time_completed, date_completed, status, paid) 
+            VALUES (:service_id, :car_model_id, :amount, :bay, :date, :time_in, :time_completed, :date_completed, :status, :paid)";
 
   $db->query($sql, $data);
 
@@ -90,9 +105,10 @@ try {
 
   // Fetch the complete transaction data
   $transaction = $db->query('
-        SELECT t.*, s.name as service_name 
+        SELECT t.*, s.name as service_name, c.name as car_model_name
         FROM transactions t
         JOIN services s ON t.service_id = s.id
+        JOIN car_models c ON t.car_model_id = c.id
         WHERE t.id = :id
     ', ['id' => $transactionId])->find();
 
@@ -103,7 +119,8 @@ try {
     'service_id' => $transaction['service_id'],
     'amount' => number_format($transaction['amount'], 2),
     'bay' => $transaction['bay'],
-    'car_model' => $transaction['car_model'],
+    'car_model' => $transaction['car_model_name'],
+    'car_model_id' => $transaction['car_model_id'],
     'date_in' => $transaction['date'],
     'time_in' => date('h:i A', strtotime($transaction['time_in'])),
     'date_completed' => $transaction['date_completed'] ? date('Y-m-d', strtotime($transaction['date_completed'])) : null,
@@ -113,17 +130,23 @@ try {
     'created_at' => $transaction['created_at'],
   ];
 
-  // Return the new service in response for UI update
+  // Return the new service and car model in response for UI update
   $newService = [
     'id' => $serviceId,
     'name' => $serviceName
+  ];
+
+  $newCarModel = [
+    'id' => $carModelId,
+    'name' => $carModelName
   ];
 
   echo json_encode([
     'success' => true,
     'message' => 'Transaction created successfully',
     'transaction' => $formattedTransaction,
-    'newService' => $newService
+    'newService' => $newService,
+    'newCarModel' => $newCarModel
   ]);
 } catch (Exception $e) {
   http_response_code(400);

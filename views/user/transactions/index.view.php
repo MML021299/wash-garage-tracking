@@ -158,7 +158,40 @@ require base_path('views/user/transactions/styles.php');
               </div>
               <div class="col-md-6">
                 <label for="car_model" class="form-label">Car Model <span class="text-danger">*</span></label>
-                <input type="text" class="form-control" id="car_model" name="car_model" required placeholder="e.g., Toyota Vios, Honda Civic">
+                <div class="car-input-wrapper">
+                  <div class="car-select-container">
+                    <select class="form-select car-select-enhanced" id="car_model" name="car_model" required>
+                      <option value="">Select or add car model...</option>
+                      <?php if (isset($carModels) && !empty($carModels)): ?>
+                        <?php foreach ($carModels as $carModel): ?>
+                          <option value="<?= htmlspecialchars($carModel['name']) ?>" data-car-id="<?= $carModel['id'] ?>">
+                            <?= htmlspecialchars($carModel['name']) ?>
+                          </option>
+                        <?php endforeach; ?>
+                      <?php endif; ?>
+                      <option value="__add_new__" class="add-new-option">➕ Add new car model...</option>
+                    </select>
+                    <button type="button" class="btn btn-outline-danger btn-sm delete-car-btn" id="deleteCarBtn"
+                      style="display: none; margin-left: 8px;" title="Delete selected car model">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </div>
+
+                  <!-- New Car Model Input Container -->
+                  <div id="newCarInputContainer" class="new-car-container" style="display: none;">
+                    <div class="input-group">
+                      <input type="text" class="form-control" id="newCarInput"
+                        placeholder="Enter new car model..."
+                        autocomplete="off">
+                      <button class="btn btn-cancel-car" type="button" id="cancelCarBtn">
+                        <i class="bi bi-x"></i> Cancel
+                      </button>
+                      <button class="btn btn-add-car" type="button" id="addCarBtn">
+                        <i class="bi bi-plus"></i> Add Car
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
 
               <!-- Row 3: Date In & Time In -->

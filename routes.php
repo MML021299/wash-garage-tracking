@@ -19,6 +19,9 @@ $router->post('/transactions/delete', '/transactions/delete.php')->only('auth');
 $router->post('/services/create', '/services/create.php')->only('auth');
 $router->post('/services/delete', '/services/delete.php')->only('auth');
 
+$router->post('/car-models/create', '/car-models/create.php')->only('auth');
+$router->post('/car-models/delete', '/car-models/delete.php')->only('auth');
+
 // Analytics route (placeholder)
 $router->get('/analytics', '/analytics/index.php')->only('auth');
 
