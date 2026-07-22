@@ -2,7 +2,6 @@
 
 use Core\App;
 use Core\Database;
-use Core\Transaction;
 
 header('Content-Type: application/json');
 
@@ -10,7 +9,7 @@ $db = App::resolve(Database::class);
 
 try {
   // Validate required fields
-  $required = ['service', 'amount', 'bay', 'car_model', 'date', 'time_in', 'status'];
+  $required = ['service', 'amount', 'bay', 'car_model', 'date_in', 'time_in', 'status', 'paid'];
   foreach ($required as $field) {
     if (empty($_POST[$field]) && $_POST[$field] !== '0') {
       throw new Exception("$field is required");
@@ -24,9 +23,15 @@ try {
   }
 
   // Validate status
-  $validStatuses = ['Pending', 'In Progress', 'Completed'];
+  $validStatuses = ['In Progress', 'Completed'];
   if (!in_array($_POST['status'], $validStatuses)) {
     throw new Exception('Invalid status selection');
+  }
+
+  // Validate paid
+  $validPaid = ['Yes', 'No'];
+  if (!in_array($_POST['paid'], $validPaid)) {
+    throw new Exception('Invalid paid selection');
   }
 
   // Validate amount
@@ -34,21 +39,49 @@ try {
     throw new Exception('Amount must be a positive number');
   }
 
-  // Prepare data
+  // Handle service - get or create
+  $serviceName = trim($_POST['service']);
+  if (empty($serviceName)) {
+    throw new Exception('Service name is required');
+  }
+
+  // Check if service already exists
+  $existingService = $db->query('SELECT id FROM services WHERE name = :name', ['name' => $serviceName])->find();
+
+  if ($existingService) {
+    $serviceId = $existingService['id'];
+  } else {
+    // Create new service
+    $db->query('INSERT INTO services (name) VALUES (:name)', ['name' => $serviceName]);
+    $serviceId = $db->lastInsertId();
+  }
+
+  // Prepare data - handle date_completed and time_completed based on status
+  $dateCompleted = null;
+  $timeCompleted = null;
+
+  if ($_POST['status'] === 'Completed') {
+    // Use provided values or current date/time
+    $dateCompleted = !empty($_POST['date_completed']) ? $_POST['date_completed'] : date('Y-m-d');
+    $timeCompleted = !empty($_POST['time_completed']) ? $_POST['time_completed'] : date('H:i:s');
+  }
+
   $data = [
-    'service' => trim($_POST['service']),
+    'service_id' => $serviceId,
     'amount' => floatval($_POST['amount']),
     'bay' => $_POST['bay'],
     'car_model' => trim($_POST['car_model']),
-    'date' => $_POST['date'],
+    'date' => $_POST['date_in'],
     'time_in' => $_POST['time_in'],
-    'time_completed' => !empty($_POST['time_completed']) ? $_POST['time_completed'] : null,
-    'status' => $_POST['status']
+    'time_completed' => $timeCompleted,
+    'date_completed' => $dateCompleted,
+    'status' => $_POST['status'],
+    'paid' => $_POST['paid']
   ];
 
   // Insert into database
-  $sql = "INSERT INTO transactions (service, amount, bay, car_model, date, time_in, time_completed, status) 
-            VALUES (:service, :amount, :bay, :car_model, :date, :time_in, :time_completed, :status)";
+  $sql = "INSERT INTO transactions (service_id, amount, bay, car_model, date, time_in, time_completed, date_completed, status, paid) 
+            VALUES (:service_id, :amount, :bay, :car_model, :date, :time_in, :time_completed, :date_completed, :status, :paid)";
 
   $db->query($sql, $data);
 
@@ -56,26 +89,41 @@ try {
   $transactionId = $db->lastInsertId();
 
   // Fetch the complete transaction data
-  $transaction = $db->query('SELECT * FROM transactions WHERE id = :id', ['id' => $transactionId])->find();
+  $transaction = $db->query('
+        SELECT t.*, s.name as service_name 
+        FROM transactions t
+        JOIN services s ON t.service_id = s.id
+        WHERE t.id = :id
+    ', ['id' => $transactionId])->find();
 
-  // Format the transaction data for response (matching the format in index.php)
+  // Format the transaction data for response
   $formattedTransaction = [
     'id' => $transaction['id'],
-    'service' => $transaction['service'],
+    'service' => $transaction['service_name'],
+    'service_id' => $transaction['service_id'],
     'amount' => number_format($transaction['amount'], 2),
     'bay' => $transaction['bay'],
     'car_model' => $transaction['car_model'],
-    'date' => $transaction['date'],
+    'date_in' => $transaction['date'],
     'time_in' => date('h:i A', strtotime($transaction['time_in'])),
+    'date_completed' => $transaction['date_completed'] ? date('Y-m-d', strtotime($transaction['date_completed'])) : null,
     'time_completed' => $transaction['time_completed'] ? date('h:i A', strtotime($transaction['time_completed'])) : '-',
     'status' => $transaction['status'],
+    'paid' => $transaction['paid'] ?? 'No',
     'created_at' => $transaction['created_at'],
+  ];
+
+  // Return the new service in response for UI update
+  $newService = [
+    'id' => $serviceId,
+    'name' => $serviceName
   ];
 
   echo json_encode([
     'success' => true,
     'message' => 'Transaction created successfully',
-    'transaction' => $formattedTransaction
+    'transaction' => $formattedTransaction,
+    'newService' => $newService
   ]);
 } catch (Exception $e) {
   http_response_code(400);

@@ -30,17 +30,19 @@ require base_path('views/user/transactions/styles.php');
                 <th>Amount</th>
                 <th>Bay</th>
                 <th>Car Model</th>
-                <th>Date</th>
+                <th>Date In</th>
                 <th>Time In</th>
+                <th>Date Completed</th>
                 <th>Time Completed</th>
                 <th>Status</th>
+                <th>Paid</th>
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody>
               <?php if (empty($transactions)): ?>
                 <tr>
-                  <td colspan="10" class="text-center py-4 text-muted">
+                  <td colspan="12" class="text-center py-4 text-muted">
                     <i class="bi bi-inbox fs-1 d-block mb-2"></i>
                     No transactions found. Click "Create Transaction" to add one.
                   </td>
@@ -53,12 +55,18 @@ require base_path('views/user/transactions/styles.php');
                     <td>₱<?= htmlspecialchars($transaction['amount']) ?></td>
                     <td><?= htmlspecialchars($transaction['bay']) ?></td>
                     <td><?= htmlspecialchars($transaction['car_model']) ?></td>
-                    <td><?= date('M d, Y', strtotime($transaction['date'])) ?></td>
+                    <td><?= date('M d, Y', strtotime($transaction['date_in'])) ?></td>
                     <td><?= htmlspecialchars($transaction['time_in']) ?></td>
-                    <td><?= htmlspecialchars($transaction['time_completed']) ?></td>
+                    <td><?= $transaction['date_completed'] ? date('M d, Y', strtotime($transaction['date_completed'])) : '-' ?></td>
+                    <td><?= htmlspecialchars($transaction['time_completed'] ?? '-') ?></td>
                     <td>
                       <span class="badge status-badge status-<?= strtolower(str_replace(' ', '-', $transaction['status'])) ?>">
                         <?= htmlspecialchars($transaction['status']) ?>
+                      </span>
+                    </td>
+                    <td>
+                      <span class="badge paid-badge paid-<?= strtolower($transaction['paid']) ?>">
+                        <?= htmlspecialchars($transaction['paid']) ?>
                       </span>
                     </td>
                     <td>
@@ -93,14 +101,52 @@ require base_path('views/user/transactions/styles.php');
           <form id="transactionForm">
             <input type="hidden" id="transactionId" name="id">
             <div class="row g-3">
+              <!-- Row 1: Service & Amount -->
               <div class="col-md-6">
-                <label for="service" class="form-label">Service <span class="text-danger">*</span></label>
-                <input type="text" class="form-control" id="service" name="service" required placeholder="e.g., Basic Wash, Premium Wash">
+                <label for="service" class="form-label">
+                  Service <span class="text-danger">*</span>
+                </label>
+                <div class="service-input-wrapper">
+                  <div class="service-select-container">
+                    <select class="form-select service-select-enhanced" id="service" name="service" required>
+                      <option value="">Select or add service...</option>
+                      <?php if (isset($services) && !empty($services)): ?>
+                        <?php foreach ($services as $service): ?>
+                          <option value="<?= htmlspecialchars($service['name']) ?>" data-service-id="<?= $service['id'] ?>">
+                            <?= htmlspecialchars($service['name']) ?>
+                          </option>
+                        <?php endforeach; ?>
+                      <?php endif; ?>
+                      <option value="__add_new__" class="add-new-option">➕ Add new service...</option>
+                    </select>
+                    <button type="button" class="btn btn-outline-danger btn-sm delete-service-btn" id="deleteServiceBtn"
+                      style="display: none; margin-left: 8px;" title="Delete selected service">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </div>
+
+                  <!-- New Service Input Container -->
+                  <div id="newServiceInputContainer" class="new-service-container" style="display: none;">
+                    <div class="input-group">
+                      <input type="text" class="form-control" id="newServiceInput"
+                        placeholder="Enter new service name..."
+                        autocomplete="off">
+                      <button class="btn btn-cancel-service" type="button" id="cancelServiceBtn">
+                        <i class="bi bi-x"></i> Cancel
+                      </button>
+                      <button class="btn btn-add-service" type="button" id="addServiceBtn">
+                        <i class="bi bi-plus"></i> Add Service
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
               <div class="col-md-6">
                 <label for="amount" class="form-label">Amount <span class="text-danger">*</span></label>
                 <input type="number" class="form-control" id="amount" name="amount" required step="0.01" min="0" placeholder="0.00">
               </div>
+
+              <!-- Row 2: Bay & Car Model -->
               <div class="col-md-6">
                 <label for="bay" class="form-label">Bay <span class="text-danger">*</span></label>
                 <select class="form-select" id="bay" name="bay" required>
@@ -114,27 +160,38 @@ require base_path('views/user/transactions/styles.php');
                 <label for="car_model" class="form-label">Car Model <span class="text-danger">*</span></label>
                 <input type="text" class="form-control" id="car_model" name="car_model" required placeholder="e.g., Toyota Vios, Honda Civic">
               </div>
-              <div class="col-md-4">
-                <label for="date" class="form-label">Date <span class="text-danger">*</span></label>
-                <input type="date" class="form-control" id="date" name="date" required>
+
+              <!-- Row 3: Date In & Time In -->
+              <div class="col-md-6">
+                <label for="date_in" class="form-label">Date In <span class="text-danger">*</span></label>
+                <input type="date" class="form-control" id="date_in" name="date_in" required>
               </div>
-              <div class="col-md-4">
+              <div class="col-md-6">
                 <label for="time_in" class="form-label">Time In <span class="text-danger">*</span></label>
                 <input type="time" class="form-control" id="time_in" name="time_in" required>
               </div>
-              <div class="col-md-4">
-                <label for="time_completed" class="form-label">Time Completed</label>
-                <input type="time" class="form-control" id="time_completed" name="time_completed">
-              </div>
-              <div class="col-md-12">
+
+              <!-- Row 4: Status & Paid -->
+              <div class="col-md-6">
                 <label for="status" class="form-label">Status <span class="text-danger">*</span></label>
                 <select class="form-select" id="status" name="status" required>
                   <option value="">Select Status</option>
-                  <option value="Pending">Pending</option>
                   <option value="In Progress">In Progress</option>
                   <option value="Completed">Completed</option>
                 </select>
               </div>
+              <div class="col-md-6">
+                <label for="paid" class="form-label">Paid <span class="text-danger">*</span></label>
+                <select class="form-select" id="paid" name="paid" required>
+                  <option value="">Select</option>
+                  <option value="No">No</option>
+                  <option value="Yes">Yes</option>
+                </select>
+              </div>
+
+              <!-- Hidden fields for date_completed and time_completed -->
+              <input type="hidden" id="date_completed" name="date_completed">
+              <input type="hidden" id="time_completed" name="time_completed">
             </div>
           </form>
         </div>
@@ -142,6 +199,39 @@ require base_path('views/user/transactions/styles.php');
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
           <button type="button" class="btn btn-primary" id="saveTransactionBtn">
             <i class="bi bi-save me-1"></i> Save Transaction
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header" style="background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%); border-bottom: 1px solid rgba(220, 53, 69, 0.15);">
+          <h5 class="modal-title" id="deleteModalLabel" style="color: #dc3545;">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i> Confirm Delete
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="text-center py-3">
+            <div class="mb-3" style="font-size: 3rem; color: #dc3545;">
+              <i class="bi bi-trash-fill"></i>
+            </div>
+            <h5 class="mb-2" id="deleteModalMessage">Are you sure you want to delete this transaction?</h5>
+            <div id="deleteModalDetails">
+              <p class="text-muted mb-0">This action cannot be undone.</p>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer" style="border-top: 1px solid rgba(220, 53, 69, 0.1);">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+            <i class="bi bi-x me-1"></i> Cancel
+          </button>
+          <button type="button" class="btn btn-danger" id="confirmDeleteBtn">
+            <i class="bi bi-trash me-1"></i> Delete Transaction
           </button>
         </div>
       </div>

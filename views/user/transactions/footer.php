@@ -21,6 +21,273 @@
     const modalElement = document.getElementById('transactionModal');
     const tableBody = document.querySelector('#transactionsTable tbody');
 
+    // Service related elements
+    const serviceSelect = document.getElementById('service');
+    const newServiceContainer = document.getElementById('newServiceInputContainer');
+    const newServiceInput = document.getElementById('newServiceInput');
+    const addServiceBtn = document.getElementById('addServiceBtn');
+    const cancelServiceBtn = document.getElementById('cancelServiceBtn');
+    const deleteServiceBtn = document.getElementById('deleteServiceBtn');
+
+    // Status and completion fields
+    const statusSelect = document.getElementById('status');
+    const dateCompletedInput = document.getElementById('date_completed');
+    const timeCompletedInput = document.getElementById('time_completed');
+
+    // ========== DELETE TRANSACTION MODAL ==========
+    const deleteModalElement = document.getElementById('deleteModal');
+    const deleteModal = new bootstrap.Modal(deleteModalElement, {
+      backdrop: 'static',
+      keyboard: true,
+      focus: true
+    });
+    const deleteModalMessage = document.getElementById('deleteModalMessage');
+    const deleteModalDetails = document.getElementById('deleteModalDetails');
+    const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+    let pendingDeleteId = null;
+
+    // ========== AUTO-COMPLETE DATE & TIME COMPLETED ==========
+    // When status changes, auto-set or clear date_completed and time_completed
+    statusSelect.addEventListener('change', function() {
+      const now = new Date();
+
+      if (this.value === 'Completed') {
+        // Set date_completed to today
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        dateCompletedInput.value = `${year}-${month}-${day}`;
+
+        // Set time_completed to current time
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        timeCompletedInput.value = `${hours}:${minutes}`;
+      } else {
+        // Clear date_completed and time_completed
+        dateCompletedInput.value = '';
+        timeCompletedInput.value = '';
+      }
+    });
+
+    // ========== SERVICE MANAGEMENT ==========
+
+    // Show/hide new service input and delete button
+    serviceSelect.addEventListener('change', function() {
+      if (this.value === '__add_new__') {
+        newServiceContainer.style.display = 'block';
+        setTimeout(() => {
+          newServiceInput.focus();
+        }, 100);
+        // Reset select to previous value or empty
+        const options = this.options;
+        for (let i = 0; i < options.length; i++) {
+          if (options[i].value && options[i].value !== '__add_new__') {
+            this.value = options[i].value;
+            break;
+          }
+        }
+        deleteServiceBtn.style.display = 'none';
+      } else {
+        newServiceContainer.style.display = 'none';
+        newServiceInput.value = '';
+
+        // Show delete button if a valid service is selected
+        const selectedOption = this.options[this.selectedIndex];
+        const serviceId = selectedOption ? selectedOption.dataset.serviceId : null;
+        const isAddNew = this.value === '__add_new__';
+        const hasValue = this.value && this.value !== '';
+
+        if (serviceId && !isAddNew && hasValue) {
+          deleteServiceBtn.style.display = 'inline-flex';
+          deleteServiceBtn.dataset.serviceId = serviceId;
+          deleteServiceBtn.dataset.serviceName = this.value;
+        } else {
+          deleteServiceBtn.style.display = 'none';
+        }
+      }
+    });
+
+    // Cancel adding new service
+    cancelServiceBtn.addEventListener('click', function() {
+      newServiceContainer.style.display = 'none';
+      newServiceInput.value = '';
+      // Reset select to first option
+      const options = serviceSelect.options;
+      if (options.length > 0 && options[0].value === '') {
+        serviceSelect.selectedIndex = 0;
+      }
+      deleteServiceBtn.style.display = 'none';
+    });
+
+    // Add new service
+    addServiceBtn.addEventListener('click', async function() {
+      const serviceName = newServiceInput.value.trim();
+      if (!serviceName) {
+        showError('Please enter a service name');
+        newServiceInput.focus();
+        newServiceInput.style.borderColor = '#dc3545';
+        setTimeout(() => {
+          newServiceInput.style.borderColor = '';
+        }, 2000);
+        return;
+      }
+
+      // Check if service already exists in dropdown (case insensitive)
+      const options = serviceSelect.options;
+      for (let i = 0; i < options.length; i++) {
+        if (options[i].value.toLowerCase() === serviceName.toLowerCase()) {
+          serviceSelect.value = options[i].value;
+          showInfo('Service already exists in the list', 'Info');
+          newServiceContainer.style.display = 'none';
+          newServiceInput.value = '';
+          // Trigger change event to show delete button
+          const event = new Event('change');
+          serviceSelect.dispatchEvent(event);
+          return;
+        }
+      }
+
+      // Disable button and show loading state
+      addServiceBtn.disabled = true;
+      const originalBtnHtml = addServiceBtn.innerHTML;
+      addServiceBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Adding...';
+
+      try {
+        // Save service to database
+        const response = await fetch('/services/create', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+          body: new URLSearchParams({
+            name: serviceName
+          })
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          if (result.exists) {
+            // Service already exists in database
+            showInfo(`Service "${serviceName}" already exists`);
+          } else {
+            // Add new service to dropdown
+            const newOption = document.createElement('option');
+            newOption.value = result.service.name;
+            newOption.textContent = result.service.name;
+            newOption.dataset.serviceId = result.service.id;
+            // Insert before the "Add new service" option
+            serviceSelect.insertBefore(newOption, serviceSelect.options[serviceSelect.options.length - 1]);
+
+            showSuccess(`Service "${serviceName}" added successfully`);
+          }
+
+          // Select the service
+          serviceSelect.value = serviceName;
+
+          // Hide the new service input with animation
+          newServiceContainer.style.display = 'none';
+          newServiceInput.value = '';
+
+          // Trigger change event to show delete button
+          const event = new Event('change');
+          serviceSelect.dispatchEvent(event);
+        } else {
+          showError(result.message);
+        }
+      } catch (error) {
+        showError('An error occurred while adding the service. Please try again.');
+        console.error('Error:', error);
+      } finally {
+        // Re-enable button
+        addServiceBtn.disabled = false;
+        addServiceBtn.innerHTML = originalBtnHtml;
+      }
+    });
+
+    // Allow Enter key in new service input
+    newServiceInput.addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addServiceBtn.click();
+      }
+    });
+
+    // Escape key to cancel
+    newServiceInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        cancelServiceBtn.click();
+      }
+    });
+
+    // ========== SERVICE DELETE ==========
+
+    // Delete service button click - DIRECT DELETE WITHOUT CONFIRMATION
+    deleteServiceBtn.addEventListener('click', function() {
+      const serviceId = this.dataset.serviceId;
+      const serviceName = this.dataset.serviceName;
+
+      if (!serviceId) {
+        showError('No service selected');
+        return;
+      }
+
+      // Direct delete without confirmation
+      executeServiceDelete(serviceId, serviceName);
+    });
+
+    // Execute service delete
+    async function executeServiceDelete(serviceId, serviceName) {
+      // Disable button and show loading state
+      deleteServiceBtn.disabled = true;
+      const originalBtnHtml = deleteServiceBtn.innerHTML;
+      deleteServiceBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Deleting...';
+
+      try {
+        const response = await fetch('/services/delete', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+          body: new URLSearchParams({
+            id: serviceId
+          })
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          showSuccess(result.message);
+
+          // Remove the service from dropdown
+          const options = serviceSelect.options;
+          for (let i = 0; i < options.length; i++) {
+            if (options[i].dataset && options[i].dataset.serviceId == serviceId) {
+              serviceSelect.remove(i);
+              break;
+            }
+          }
+
+          // Reset select to first option
+          if (serviceSelect.options.length > 0) {
+            serviceSelect.selectedIndex = 0;
+          }
+
+          // Hide delete button
+          deleteServiceBtn.style.display = 'none';
+        } else {
+          showError(result.message);
+        }
+      } catch (error) {
+        showError('An error occurred while deleting the service. Please try again.');
+        console.error('Error:', error);
+      } finally {
+        // Re-enable button
+        deleteServiceBtn.disabled = false;
+        deleteServiceBtn.innerHTML = originalBtnHtml;
+      }
+    }
+
     // ========== SNACKBAR SYSTEM ==========
     function showSnackbar(message, type = 'info', title = '') {
       const container = document.getElementById('snackbarContainer');
@@ -158,6 +425,12 @@
       return `<span class="badge status-badge status-${statusClass}">${status}</span>`;
     }
 
+    // Get paid badge HTML
+    function getPaidBadge(paid) {
+      const paidClass = paid.toLowerCase();
+      return `<span class="badge paid-badge paid-${paidClass}">${paid}</span>`;
+    }
+
     // Escape HTML to prevent XSS
     function escapeHtml(text) {
       if (!text) return '';
@@ -169,7 +442,7 @@
     // Add a new row to the table
     function addTransactionRow(transaction) {
       // Remove "No transactions" message if it exists
-      const emptyRow = tableBody.querySelector('tr td[colspan="10"]');
+      const emptyRow = tableBody.querySelector('tr td[colspan="12"]');
       if (emptyRow) {
         tableBody.innerHTML = '';
       }
@@ -189,10 +462,12 @@
         <td>₱${escapeHtml(transaction.amount)}</td>
         <td>${escapeHtml(transaction.bay)}</td>
         <td>${escapeHtml(transaction.car_model)}</td>
-        <td>${escapeHtml(transaction.date)}</td>
+        <td>${escapeHtml(transaction.date_in)}</td>
         <td>${escapeHtml(transaction.time_in)}</td>
+        <td>${escapeHtml(transaction.date_completed || '-')}</td>
         <td>${escapeHtml(transaction.time_completed || '-')}</td>
         <td>${getStatusBadge(transaction.status)}</td>
+        <td>${getPaidBadge(transaction.paid)}</td>
         <td>
           <div class="btn-group btn-group-sm" role="group">
             <button class="btn btn-outline-primary edit-transaction" data-id="${transaction.id}" title="Edit">
@@ -213,7 +488,7 @@
 
       row.querySelector('.delete-transaction').addEventListener('click', function() {
         const id = this.dataset.id;
-        deleteTransaction(id);
+        confirmDeleteTransaction(id);
       });
 
       // Append row and trigger animation
@@ -232,15 +507,17 @@
       const existingRow = document.querySelector(`tr[data-id="${transaction.id}"]`);
       if (existingRow) {
         const cells = existingRow.querySelectorAll('td');
-        if (cells.length >= 9) {
+        if (cells.length >= 11) {
           cells[1].textContent = transaction.service;
           cells[2].textContent = `₱${transaction.amount}`;
           cells[3].textContent = transaction.bay;
           cells[4].textContent = transaction.car_model;
-          cells[5].textContent = transaction.date;
+          cells[5].textContent = transaction.date_in;
           cells[6].textContent = transaction.time_in;
-          cells[7].textContent = transaction.time_completed || '-';
-          cells[8].innerHTML = getStatusBadge(transaction.status);
+          cells[7].textContent = transaction.date_completed || '-';
+          cells[8].textContent = transaction.time_completed || '-';
+          cells[9].innerHTML = getStatusBadge(transaction.status);
+          cells[10].innerHTML = getPaidBadge(transaction.paid);
 
           // Highlight the updated row
           existingRow.style.transition = 'all 0.3s ease';
@@ -269,7 +546,7 @@
           if (tableBody.querySelectorAll('tr').length === 0) {
             tableBody.innerHTML = `
               <tr>
-                <td colspan="10" class="text-center py-4 text-muted">
+                <td colspan="12" class="text-center py-4 text-muted">
                   <i class="bi bi-inbox fs-1 d-block mb-2"></i>
                   No transactions found. Click "Create Transaction" to add one.
                 </td>
@@ -292,6 +569,89 @@
         }
       });
     }
+
+    // ========== DELETE TRANSACTION CONFIRMATION ==========
+
+    // Delete transaction - shows modal instead of alert
+    function confirmDeleteTransaction(id) {
+      // Get transaction details for the modal
+      const row = document.querySelector(`tr[data-id="${id}"]`);
+      if (row) {
+        const cells = row.querySelectorAll('td');
+        const service = cells[1].textContent.trim();
+        const amount = cells[2].textContent.trim();
+        const carModel = cells[4].textContent.trim();
+
+        // Set modal message with details
+        deleteModalMessage.textContent = `Are you sure you want to delete this transaction?`;
+        deleteModalDetails.innerHTML = `
+          <div class="mt-2">
+            <span class="badge bg-light text-dark me-1">Service: ${service}</span>
+            <span class="badge bg-light text-dark me-1">Amount: ${amount}</span>
+            <span class="badge bg-light text-dark">Car: ${carModel}</span>
+          </div>
+          <small class="text-muted d-block mt-2">This action cannot be undone.</small>
+        `;
+
+        // Store the ID for confirmation
+        pendingDeleteId = id;
+
+        // Show the modal
+        deleteModal.show();
+      } else {
+        showError('Transaction not found');
+      }
+    }
+
+    // Execute delete after confirmation
+    async function executeDelete() {
+      if (!pendingDeleteId) return;
+
+      // Disable button and show loading state
+      confirmDeleteBtn.disabled = true;
+      const originalBtnHtml = confirmDeleteBtn.innerHTML;
+      confirmDeleteBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Deleting...';
+
+      try {
+        const response = await fetch('/transactions/delete', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+          body: new URLSearchParams({
+            id: pendingDeleteId
+          })
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          showSuccess(result.message);
+          deleteTransactionRow(pendingDeleteId);
+          deleteModal.hide();
+        } else {
+          showError(result.message);
+        }
+      } catch (error) {
+        showError('An error occurred while deleting. Please try again.');
+        console.error('Error:', error);
+      } finally {
+        // Re-enable button
+        confirmDeleteBtn.disabled = false;
+        confirmDeleteBtn.innerHTML = originalBtnHtml;
+        pendingDeleteId = null;
+      }
+    }
+
+    // Reset delete modal state when hidden
+    deleteModalElement.addEventListener('hidden.bs.modal', function() {
+      pendingDeleteId = null;
+      confirmDeleteBtn.disabled = false;
+      confirmDeleteBtn.innerHTML = '<i class="bi bi-trash me-1"></i> Delete Transaction';
+    });
+
+    // Confirm delete button click
+    confirmDeleteBtn.addEventListener('click', executeDelete);
 
     // ========== FORM FUNCTIONS ==========
 
@@ -317,6 +677,20 @@
       return timeStr;
     }
 
+    // Get current datetime for completion
+    function getCurrentDateTime() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      return {
+        date: `${year}-${month}-${day}`,
+        time: `${hours}:${minutes}`
+      };
+    }
+
     // Reset form
     function resetForm() {
       form.reset();
@@ -325,13 +699,29 @@
       document.getElementById('amount').value = '';
       document.getElementById('bay').value = '';
       document.getElementById('car_model').value = '';
-      document.getElementById('date').value = '';
+      document.getElementById('date_in').value = '';
       document.getElementById('time_in').value = '';
-      document.getElementById('time_completed').value = '';
       document.getElementById('status').value = '';
+      document.getElementById('paid').value = '';
+      dateCompletedInput.value = '';
+      timeCompletedInput.value = '';
+
+      // Reset service dropdown to first option
+      const options = serviceSelect.options;
+      if (options.length > 0 && options[0].value === '') {
+        serviceSelect.selectedIndex = 0;
+      }
+
+      // Hide new service input
+      newServiceContainer.style.display = 'none';
+      newServiceInput.value = '';
+
+      // Hide delete service button
+      deleteServiceBtn.style.display = 'none';
+      deleteServiceBtn.disabled = false;
 
       const today = new Date();
-      document.getElementById('date').value = today.toISOString().split('T')[0];
+      document.getElementById('date_in').value = today.toISOString().split('T')[0];
 
       const now = new Date();
       const hours = String(now.getHours()).padStart(2, '0');
@@ -345,14 +735,80 @@
     // Populate form for editing
     function populateForm(transaction) {
       transactionId.value = transaction.id;
-      document.getElementById('service').value = transaction.service;
-      document.getElementById('amount').value = transaction.amount.replace('₱', '').trim();
+
+      // Set service select
+      const options = serviceSelect.options;
+      let found = false;
+      for (let i = 0; i < options.length; i++) {
+        if (options[i].value === transaction.service) {
+          serviceSelect.value = options[i].value;
+          found = true;
+          // Trigger change event to show delete button
+          const event = new Event('change');
+          serviceSelect.dispatchEvent(event);
+          break;
+        }
+      }
+      // If service not found in dropdown, add it temporarily
+      if (!found && transaction.service) {
+        const newOption = document.createElement('option');
+        newOption.value = transaction.service;
+        newOption.textContent = transaction.service;
+        serviceSelect.insertBefore(newOption, serviceSelect.options[serviceSelect.options.length - 1]);
+        serviceSelect.value = transaction.service;
+        // Trigger change event to show delete button
+        const event = new Event('change');
+        serviceSelect.dispatchEvent(event);
+      }
+
+      // Fix amount parsing - remove ₱ symbol and any spaces
+      let amountValue = transaction.amount || '';
+      amountValue = amountValue.replace(/[₱,]/g, '').trim();
+      const amountFloat = parseFloat(amountValue);
+      if (!isNaN(amountFloat)) {
+        document.getElementById('amount').value = amountFloat;
+      } else {
+        document.getElementById('amount').value = '';
+      }
+
       document.getElementById('bay').value = transaction.bay;
       document.getElementById('car_model').value = transaction.car_model;
-      document.getElementById('date').value = formatDateForInput(transaction.date);
+      document.getElementById('date_in').value = formatDateForInput(transaction.date_in);
       document.getElementById('time_in').value = formatTimeForInput(transaction.time_in);
-      document.getElementById('time_completed').value = formatTimeForInput(transaction.time_completed);
       document.getElementById('status').value = transaction.status;
+      document.getElementById('paid').value = transaction.paid || 'No';
+
+      // Set date_completed and time_completed based on status
+      if (transaction.status === 'Completed') {
+        // If transaction has date_completed and time_completed, use them
+        if (transaction.date_completed && transaction.date_completed !== '-') {
+          dateCompletedInput.value = formatDateForInput(transaction.date_completed);
+        } else {
+          // Otherwise set to current date
+          const now = new Date();
+          const year = now.getFullYear();
+          const month = String(now.getMonth() + 1).padStart(2, '0');
+          const day = String(now.getDate()).padStart(2, '0');
+          dateCompletedInput.value = `${year}-${month}-${day}`;
+        }
+
+        if (transaction.time_completed && transaction.time_completed !== '-') {
+          timeCompletedInput.value = formatTimeForInput(transaction.time_completed);
+        } else {
+          // Otherwise set to current time
+          const now = new Date();
+          const hours = String(now.getHours()).padStart(2, '0');
+          const minutes = String(now.getMinutes()).padStart(2, '0');
+          timeCompletedInput.value = `${hours}:${minutes}`;
+        }
+      } else {
+        dateCompletedInput.value = '';
+        timeCompletedInput.value = '';
+      }
+
+      // Hide new service input
+      newServiceContainer.style.display = 'none';
+      newServiceInput.value = '';
     }
 
     // ========== CRUD OPERATIONS ==========
@@ -363,7 +819,7 @@
       const data = Object.fromEntries(formData);
 
       // Validate required fields
-      const required = ['service', 'amount', 'bay', 'car_model', 'date', 'time_in', 'status'];
+      const required = ['service', 'amount', 'bay', 'car_model', 'date_in', 'time_in', 'status', 'paid'];
       for (const field of required) {
         if (!data[field] || data[field].trim() === '') {
           showError(`${field.replace('_', ' ').toUpperCase()} is required`);
@@ -374,6 +830,27 @@
       if (parseFloat(data.amount) < 0) {
         showError('Amount must be greater than or equal to 0');
         return;
+      }
+
+      // If status is Completed, ensure date_completed and time_completed are set
+      if (data.status === 'Completed') {
+        if (!data.date_completed) {
+          const now = new Date();
+          const year = now.getFullYear();
+          const month = String(now.getMonth() + 1).padStart(2, '0');
+          const day = String(now.getDate()).padStart(2, '0');
+          data.date_completed = `${year}-${month}-${day}`;
+        }
+        if (!data.time_completed) {
+          const now = new Date();
+          const hours = String(now.getHours()).padStart(2, '0');
+          const minutes = String(now.getMinutes()).padStart(2, '0');
+          data.time_completed = `${hours}:${minutes}`;
+        }
+      } else {
+        // If status is not Completed, clear date_completed and time_completed
+        data.date_completed = '';
+        data.time_completed = '';
       }
 
       const isEdit = data.id && data.id !== '';
@@ -395,6 +872,25 @@
 
         if (result.success) {
           showSuccess(result.message);
+
+          // If a new service was created, add it to the dropdown
+          if (result.newService) {
+            const options = serviceSelect.options;
+            let exists = false;
+            for (let i = 0; i < options.length; i++) {
+              if (options[i].value === result.newService.name) {
+                exists = true;
+                break;
+              }
+            }
+            if (!exists) {
+              const newOption = document.createElement('option');
+              newOption.value = result.newService.name;
+              newOption.textContent = result.newService.name;
+              newOption.dataset.serviceId = result.newService.id;
+              serviceSelect.insertBefore(newOption, serviceSelect.options[serviceSelect.options.length - 1]);
+            }
+          }
 
           if (isEdit) {
             // Update existing row
@@ -437,10 +933,12 @@
             amount: cells[2].textContent.trim(),
             bay: cells[3].textContent.trim(),
             car_model: cells[4].textContent.trim(),
-            date: cells[5].textContent.trim(),
+            date_in: cells[5].textContent.trim(),
             time_in: cells[6].textContent.trim(),
-            time_completed: cells[7].textContent.trim(),
-            status: cells[8].textContent.trim()
+            date_completed: cells[7].textContent.trim(),
+            time_completed: cells[8].textContent.trim(),
+            status: cells[9].textContent.trim(),
+            paid: cells[10].textContent.trim()
           };
           populateForm(transaction);
           modalTitle.textContent = 'Edit Transaction';
@@ -450,37 +948,6 @@
         }
       } catch (error) {
         showError('Error loading transaction data');
-        console.error('Error:', error);
-      }
-    }
-
-    // Delete transaction
-    async function deleteTransaction(id) {
-      if (!confirm('Are you sure you want to delete this transaction?')) {
-        return;
-      }
-
-      try {
-        const response = await fetch('/transactions/delete', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-          },
-          body: new URLSearchParams({
-            id: id
-          })
-        });
-
-        const result = await response.json();
-
-        if (result.success) {
-          showSuccess(result.message);
-          deleteTransactionRow(id);
-        } else {
-          showError(result.message);
-        }
-      } catch (error) {
-        showError('An error occurred while deleting. Please try again.');
         console.error('Error:', error);
       }
     }
@@ -507,13 +974,16 @@
     document.querySelectorAll('.delete-transaction').forEach(btn => {
       btn.addEventListener('click', function() {
         const id = this.dataset.id;
-        deleteTransaction(id);
+        confirmDeleteTransaction(id);
       });
     });
 
     // Enter key to submit form
     form.addEventListener('keypress', function(e) {
       if (e.key === 'Enter') {
+        if (document.activeElement === newServiceInput) {
+          return;
+        }
         e.preventDefault();
         saveTransaction();
       }
