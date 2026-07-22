@@ -198,18 +198,18 @@
         row.style.transition = 'all 0.3s ease';
 
         row.innerHTML = `
-          <td>${index + 1}</td>
-          <td>${escapeHtml(transaction.service)}</td>
-          <td>₱${escapeHtml(transaction.amount)}</td>
-          <td>${escapeHtml(transaction.bay)}</td>
-          <td>${escapeHtml(transaction.car_model)}</td>
-          <td>${escapeHtml(transaction.date_in)}</td>
-          <td>${escapeHtml(transaction.time_in)}</td>
-          <td>${escapeHtml(transaction.date_completed || '-')}</td>
-          <td>${escapeHtml(transaction.time_completed || '-')}</td>
-          <td>${getStatusBadge(transaction.status)}</td>
-          <td>${getPaidBadge(transaction.paid)}</td>
-          <td>
+          <td class="text-center">${index + 1}</td>
+          <td class="text-center">${escapeHtml(transaction.service)}</td>
+          <td class="text-center">₱${escapeHtml(transaction.amount)}</td>
+          <td class="text-center">${escapeHtml(transaction.bay)}</td>
+          <td class="text-center">${escapeHtml(transaction.car_model)}</td>
+          <td class="text-center">${escapeHtml(transaction.date_in)}</td>
+          <td class="text-center">${escapeHtml(transaction.time_in)}</td>
+          <td class="text-center">${escapeHtml(transaction.date_completed || '-')}</td>
+          <td class="text-center">${escapeHtml(transaction.time_completed || '-')}</td>
+          <td class="text-center">${getStatusBadge(transaction.status)}</td>
+          <td class="text-center">${getPaidBadge(transaction.paid)}</td>
+          <td class="text-center">
             <div class="btn-group btn-group-sm" role="group">
               <button class="btn btn-outline-primary edit-transaction" data-id="${transaction.id}" title="Edit">
                 <i class="bi bi-pencil"></i>
@@ -837,18 +837,18 @@
       row.style.transition = 'all 0.3s ease';
 
       row.innerHTML = `
-        <td>${rowCount + 1}</td>
-        <td>${escapeHtml(transaction.service)}</td>
-        <td>₱${escapeHtml(transaction.amount)}</td>
-        <td>${escapeHtml(transaction.bay)}</td>
-        <td>${escapeHtml(transaction.car_model)}</td>
-        <td>${escapeHtml(transaction.date_in)}</td>
-        <td>${escapeHtml(transaction.time_in)}</td>
-        <td>${escapeHtml(transaction.date_completed || '-')}</td>
-        <td>${escapeHtml(transaction.time_completed || '-')}</td>
-        <td>${getStatusBadge(transaction.status)}</td>
-        <td>${getPaidBadge(transaction.paid)}</td>
-        <td>
+        <td class="text-center">${rowCount + 1}</td>
+        <td class="text-center">${escapeHtml(transaction.service)}</td>
+        <td class="text-center">₱${escapeHtml(transaction.amount)}</td>
+        <td class="text-center">${escapeHtml(transaction.bay)}</td>
+        <td class="text-center">${escapeHtml(transaction.car_model)}</td>
+        <td class="text-center">${escapeHtml(transaction.date_in)}</td>
+        <td class="text-center">${escapeHtml(transaction.time_in)}</td>
+        <td class="text-center">${escapeHtml(transaction.date_completed || '-')}</td>
+        <td class="text-center">${escapeHtml(transaction.time_completed || '-')}</td>
+        <td class="text-center">${getStatusBadge(transaction.status)}</td>
+        <td class="text-center">${getPaidBadge(transaction.paid)}</td>
+        <td class="text-center">
           <div class="btn-group btn-group-sm" role="group">
             <button class="btn btn-outline-primary edit-transaction" data-id="${transaction.id}" title="Edit">
               <i class="bi bi-pencil"></i>

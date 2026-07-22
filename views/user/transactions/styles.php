@@ -93,15 +93,29 @@
     border-bottom: 2px solid #dee2e6;
     padding: 0.75rem 0.5rem;
     white-space: nowrap;
+    text-align: center;
   }
 
   .transactions-table tbody td {
     padding: 0.75rem 0.5rem;
     vertical-align: middle;
+    text-align: center;
   }
 
   .transactions-table tbody tr:hover {
     background: #f8f9fa;
+  }
+
+  /* Center the badges in their cells */
+  .transactions-table tbody td .badge {
+    display: inline-block;
+    margin: 0 auto;
+  }
+
+  /* Center the action buttons */
+  .transactions-table tbody td .btn-group {
+    display: inline-flex;
+    justify-content: center;
   }
 
   /* Responsive table */
@@ -115,6 +129,7 @@
       padding: 0.5rem 0.3rem;
       white-space: normal;
       min-width: 80px;
+      text-align: center;
     }
 
     .transactions-table tbody td:last-child {
@@ -136,6 +151,7 @@
     .transactions-table tbody td {
       padding: 0.3rem 0.2rem;
       min-width: 60px;
+      text-align: center;
     }
 
     .status-badge,

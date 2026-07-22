@@ -30,18 +30,18 @@ require base_path('views/user/transactions/styles.php');
           <table class="table table-hover transactions-table" id="transactionsTable">
             <thead>
               <tr>
-                <th>#</th>
-                <th>Service</th>
-                <th>Amount</th>
-                <th>Bay</th>
-                <th>Car Model</th>
-                <th>Date In</th>
-                <th>Time In</th>
-                <th>Date Completed</th>
-                <th>Time Completed</th>
-                <th>Status</th>
-                <th>Paid</th>
-                <th>Actions</th>
+                <th class="text-center">#</th>
+                <th class="text-center">Service</th>
+                <th class="text-center">Amount</th>
+                <th class="text-center">Bay</th>
+                <th class="text-center">Car Model</th>
+                <th class="text-center">Date In</th>
+                <th class="text-center">Time In</th>
+                <th class="text-center">Date Completed</th>
+                <th class="text-center">Time Completed</th>
+                <th class="text-center">Status</th>
+                <th class="text-center">Paid</th>
+                <th class="text-center">Actions</th>
               </tr>
             </thead>
             <tbody>
