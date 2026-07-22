@@ -121,7 +121,7 @@
         const loadingRow = document.createElement('tr');
         loadingRow.id = 'loadingRow';
         loadingRow.innerHTML = `
-          <td colspan="12" class="text-center py-4">
+          <td colspan="11" class="text-center py-4">
             <div class="spinner-border text-primary" role="status">
               <span class="visually-hidden">Loading...</span>
             </div>
@@ -180,7 +180,7 @@
       if (!transactions || transactions.length === 0) {
         tableBody.innerHTML = `
           <tr>
-            <td colspan="12" class="text-center py-4 text-muted">
+            <td colspan="11" class="text-center py-4 text-muted">
               <i class="bi bi-inbox fs-1 d-block mb-2"></i>
               No transactions found matching the filters.
             </td>
@@ -198,7 +198,6 @@
         row.style.transition = 'all 0.3s ease';
 
         row.innerHTML = `
-          <td class="text-center">${index + 1}</td>
           <td class="text-center">${escapeHtml(transaction.service)}</td>
           <td class="text-center">₱${escapeHtml(transaction.amount)}</td>
           <td class="text-center">${escapeHtml(transaction.bay)}</td>
@@ -822,13 +821,10 @@
     }
 
     function addTransactionRow(transaction) {
-      const emptyRow = tableBody.querySelector('tr td[colspan="12"]');
+      const emptyRow = tableBody.querySelector('tr td[colspan="11"]');
       if (emptyRow) {
         tableBody.innerHTML = '';
       }
-
-      // Get current row count for numbering
-      const rowCount = tableBody.querySelectorAll('tr').length;
 
       const row = document.createElement('tr');
       row.dataset.id = transaction.id;
@@ -837,7 +833,6 @@
       row.style.transition = 'all 0.3s ease';
 
       row.innerHTML = `
-        <td class="text-center">${rowCount + 1}</td>
         <td class="text-center">${escapeHtml(transaction.service)}</td>
         <td class="text-center">₱${escapeHtml(transaction.amount)}</td>
         <td class="text-center">${escapeHtml(transaction.bay)}</td>
@@ -887,17 +882,17 @@
       const existingRow = document.querySelector(`tr[data-id="${transaction.id}"]`);
       if (existingRow) {
         const cells = existingRow.querySelectorAll('td');
-        if (cells.length >= 11) {
-          cells[1].textContent = transaction.service;
-          cells[2].textContent = `₱${transaction.amount}`;
-          cells[3].textContent = transaction.bay;
-          cells[4].textContent = transaction.car_model;
-          cells[5].textContent = transaction.date_in;
-          cells[6].textContent = transaction.time_in;
-          cells[7].textContent = transaction.date_completed || '-';
-          cells[8].textContent = transaction.time_completed || '-';
-          cells[9].innerHTML = getStatusBadge(transaction.status);
-          cells[10].innerHTML = getPaidBadge(transaction.paid);
+        if (cells.length >= 10) {
+          cells[0].textContent = transaction.service;
+          cells[1].textContent = `₱${transaction.amount}`;
+          cells[2].textContent = transaction.bay;
+          cells[3].textContent = transaction.car_model;
+          cells[4].textContent = transaction.date_in;
+          cells[5].textContent = transaction.time_in;
+          cells[6].textContent = transaction.date_completed || '-';
+          cells[7].textContent = transaction.time_completed || '-';
+          cells[8].innerHTML = getStatusBadge(transaction.status);
+          cells[9].innerHTML = getPaidBadge(transaction.paid);
 
           // Highlight the updated row
           existingRow.style.transition = 'all 0.3s ease';
@@ -920,13 +915,12 @@
         row.style.transform = 'translateX(-20px)';
         setTimeout(() => {
           row.remove();
-          updateRowNumbers();
 
           // Check if table is empty
           if (tableBody.querySelectorAll('tr').length === 0) {
             tableBody.innerHTML = `
               <tr>
-                <td colspan="12" class="text-center py-4 text-muted">
+                <td colspan="11" class="text-center py-4 text-muted">
                   <i class="bi bi-inbox fs-1 d-block mb-2"></i>
                   No transactions found. Click "Create Transaction" to add one.
                 </td>
@@ -939,17 +933,6 @@
       return false;
     }
 
-    // Update row numbers after deletion
-    function updateRowNumbers() {
-      const rows = tableBody.querySelectorAll('tr');
-      rows.forEach((row, index) => {
-        const cells = row.querySelectorAll('td');
-        if (cells.length > 0 && !cells[0].getAttribute('colspan')) {
-          cells[0].textContent = index + 1;
-        }
-      });
-    }
-
     // ========== DELETE TRANSACTION CONFIRMATION ==========
 
     // Delete transaction - shows modal instead of alert
@@ -958,9 +941,9 @@
       const row = document.querySelector(`tr[data-id="${id}"]`);
       if (row) {
         const cells = row.querySelectorAll('td');
-        const service = cells[1].textContent.trim();
-        const amount = cells[2].textContent.trim();
-        const carModel = cells[4].textContent.trim();
+        const service = cells[0].textContent.trim();
+        const amount = cells[1].textContent.trim();
+        const carModel = cells[3].textContent.trim();
 
         // Set modal message with details
         deleteModalMessage.textContent = `Are you sure you want to delete this transaction?`;
@@ -1379,16 +1362,16 @@
           const cells = row.querySelectorAll('td');
           const transaction = {
             id: id,
-            service: cells[1].textContent.trim(),
-            amount: cells[2].textContent.trim(),
-            bay: cells[3].textContent.trim(),
-            car_model: cells[4].textContent.trim(),
-            date_in: cells[5].textContent.trim(),
-            time_in: cells[6].textContent.trim(),
-            date_completed: cells[7].textContent.trim(),
-            time_completed: cells[8].textContent.trim(),
-            status: cells[9].textContent.trim(),
-            paid: cells[10].textContent.trim()
+            service: cells[0].textContent.trim(),
+            amount: cells[1].textContent.trim(),
+            bay: cells[2].textContent.trim(),
+            car_model: cells[3].textContent.trim(),
+            date_in: cells[4].textContent.trim(),
+            time_in: cells[5].textContent.trim(),
+            date_completed: cells[6].textContent.trim(),
+            time_completed: cells[7].textContent.trim(),
+            status: cells[8].textContent.trim(),
+            paid: cells[9].textContent.trim()
           };
           populateForm(transaction);
           modalTitle.textContent = 'Edit Transaction';

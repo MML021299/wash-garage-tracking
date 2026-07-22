@@ -30,7 +30,6 @@ require base_path('views/user/transactions/styles.php');
           <table class="table table-hover transactions-table" id="transactionsTable">
             <thead>
               <tr>
-                <th class="text-center">#</th>
                 <th class="text-center">Service</th>
                 <th class="text-center">Amount</th>
                 <th class="text-center">Bay</th>
@@ -47,7 +46,7 @@ require base_path('views/user/transactions/styles.php');
             <tbody>
               <?php if (empty($transactions)): ?>
                 <tr>
-                  <td colspan="12" class="text-center py-4 text-muted">
+                  <td colspan="11" class="text-center py-4 text-muted">
                     <i class="bi bi-inbox fs-1 d-block mb-2"></i>
                     No transactions found. Click "Create Transaction" to add one.
                   </td>
@@ -55,7 +54,6 @@ require base_path('views/user/transactions/styles.php');
               <?php else: ?>
                 <?php foreach ($transactions as $index => $transaction): ?>
                   <tr data-id="<?= $transaction['id'] ?>">
-                    <td><?= $index + 1 ?></td>
                     <td><?= htmlspecialchars($transaction['service']) ?></td>
                     <td>₱<?= htmlspecialchars($transaction['amount']) ?></td>
                     <td><?= htmlspecialchars($transaction['bay']) ?></td>
