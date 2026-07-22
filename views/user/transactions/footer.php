@@ -21,6 +21,18 @@
     const modalElement = document.getElementById('transactionModal');
     const tableBody = document.querySelector('#transactionsTable tbody');
 
+    // Filter Modal Elements
+    const filterModalElement = document.getElementById('filterModal');
+    const filterModal = new bootstrap.Modal(filterModalElement, {
+      backdrop: 'static',
+      keyboard: true,
+      focus: true
+    });
+    const filterBtn = document.getElementById('filterBtn');
+    const applyFiltersBtn = document.getElementById('applyFiltersBtn');
+    const clearFiltersBtn = document.getElementById('clearFiltersBtn');
+    const filterForm = document.getElementById('filterForm');
+
     // Service related elements
     const serviceSelect = document.getElementById('service');
     const newServiceContainer = document.getElementById('newServiceInputContainer');
@@ -53,6 +65,201 @@
     const deleteModalDetails = document.getElementById('deleteModalDetails');
     const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
     let pendingDeleteId = null;
+
+    // ========== FILTER FUNCTIONALITY ==========
+
+    // Current filter values
+    let currentFilters = {};
+
+    // Open filter modal
+    filterBtn.addEventListener('click', function() {
+      filterModal.show();
+    });
+
+    // Apply filters
+    applyFiltersBtn.addEventListener('click', function() {
+      const formData = new FormData(filterForm);
+      const filters = Object.fromEntries(formData);
+
+      // Remove empty values
+      Object.keys(filters).forEach(key => {
+        if (filters[key] === '' || filters[key] === null || filters[key] === undefined) {
+          delete filters[key];
+        }
+      });
+
+      currentFilters = filters;
+      applyFilter(filters);
+      filterModal.hide();
+    });
+
+    // Clear filters
+    clearFiltersBtn.addEventListener('click', function() {
+      filterForm.reset();
+      // Also clear any hidden or additional filter inputs
+      document.querySelectorAll('#filterForm input, #filterForm select').forEach(el => {
+        if (el.type !== 'submit' && el.type !== 'button') {
+          el.value = '';
+        }
+      });
+      currentFilters = {};
+      applyFilter({});
+      filterModal.hide();
+      showInfo('Filters cleared');
+    });
+
+    // Reset filter form when modal is hidden
+    filterModalElement.addEventListener('hidden.bs.modal', function() {
+      // Don't reset automatically - keep the values
+    });
+
+    // Apply filter to table
+    async function applyFilter(filters) {
+      try {
+        // Show loading state
+        const rows = tableBody.querySelectorAll('tr');
+        const loadingRow = document.createElement('tr');
+        loadingRow.id = 'loadingRow';
+        loadingRow.innerHTML = `
+          <td colspan="12" class="text-center py-4">
+            <div class="spinner-border text-primary" role="status">
+              <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-2 text-muted">Filtering transactions...</p>
+          </td>
+        `;
+
+        // Remove existing loading row if any
+        const existingLoading = document.getElementById('loadingRow');
+        if (existingLoading) existingLoading.remove();
+
+        // Add loading row
+        tableBody.appendChild(loadingRow);
+
+        // Build query string
+        const params = new URLSearchParams();
+        Object.keys(filters).forEach(key => {
+          if (filters[key] !== '' && filters[key] !== null && filters[key] !== undefined) {
+            params.append(key, filters[key]);
+          }
+        });
+
+        const url = `/transactions/filter?${params.toString()}`;
+        const response = await fetch(url);
+
+        if (!response.ok) {
+          throw new Error('Failed to fetch filtered transactions');
+        }
+
+        const result = await response.json();
+
+        // Remove loading row
+        const loadingRowElement = document.getElementById('loadingRow');
+        if (loadingRowElement) loadingRowElement.remove();
+
+        if (result.success) {
+          updateTable(result.transactions);
+          const count = result.transactions.length;
+          showInfo(`Found ${count} transaction${count !== 1 ? 's' : ''}`);
+        } else {
+          showError(result.message || 'Failed to apply filters');
+        }
+      } catch (error) {
+        console.error('Error applying filters:', error);
+        const loadingRowElement = document.getElementById('loadingRow');
+        if (loadingRowElement) loadingRowElement.remove();
+        showError('An error occurred while applying filters');
+      }
+    }
+
+    // Update table with filtered data
+    function updateTable(transactions) {
+      // Clear table body
+      tableBody.innerHTML = '';
+
+      if (!transactions || transactions.length === 0) {
+        tableBody.innerHTML = `
+          <tr>
+            <td colspan="12" class="text-center py-4 text-muted">
+              <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+              No transactions found matching the filters.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      // Add rows
+      transactions.forEach((transaction, index) => {
+        const row = document.createElement('tr');
+        row.dataset.id = transaction.id;
+        row.style.opacity = '0';
+        row.style.transform = 'translateY(-20px)';
+        row.style.transition = 'all 0.3s ease';
+
+        row.innerHTML = `
+          <td>${index + 1}</td>
+          <td>${escapeHtml(transaction.service)}</td>
+          <td>₱${escapeHtml(transaction.amount)}</td>
+          <td>${escapeHtml(transaction.bay)}</td>
+          <td>${escapeHtml(transaction.car_model)}</td>
+          <td>${escapeHtml(transaction.date_in)}</td>
+          <td>${escapeHtml(transaction.time_in)}</td>
+          <td>${escapeHtml(transaction.date_completed || '-')}</td>
+          <td>${escapeHtml(transaction.time_completed || '-')}</td>
+          <td>${getStatusBadge(transaction.status)}</td>
+          <td>${getPaidBadge(transaction.paid)}</td>
+          <td>
+            <div class="btn-group btn-group-sm" role="group">
+              <button class="btn btn-outline-primary edit-transaction" data-id="${transaction.id}" title="Edit">
+                <i class="bi bi-pencil"></i>
+              </button>
+              <button class="btn btn-outline-danger delete-transaction" data-id="${transaction.id}" title="Delete">
+                <i class="bi bi-trash"></i>
+              </button>
+            </div>
+          </td>
+        `;
+
+        // Add event listeners to the new buttons
+        row.querySelector('.edit-transaction').addEventListener('click', function() {
+          const id = this.dataset.id;
+          editTransaction(id);
+        });
+
+        row.querySelector('.delete-transaction').addEventListener('click', function() {
+          const id = this.dataset.id;
+          confirmDeleteTransaction(id);
+        });
+
+        tableBody.appendChild(row);
+
+        // Trigger reflow for animation
+        void row.offsetHeight;
+        row.style.opacity = '1';
+        row.style.transform = 'translateY(0)';
+      });
+    }
+
+    // Get status badge HTML
+    function getStatusBadge(status) {
+      const statusClass = status.toLowerCase().replace(' ', '-');
+      return `<span class="badge status-badge status-${statusClass}">${status}</span>`;
+    }
+
+    // Get paid badge HTML
+    function getPaidBadge(paid) {
+      const paidClass = paid.toLowerCase();
+      return `<span class="badge paid-badge paid-${paidClass}">${paid}</span>`;
+    }
+
+    // Escape HTML to prevent XSS
+    function escapeHtml(text) {
+      if (!text) return '';
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
 
     // ========== AUTO-COMPLETE DATE & TIME COMPLETED ==========
     // When status changes, auto-set or clear date_completed and time_completed
@@ -614,29 +821,7 @@
       });
     }
 
-    // Get status badge HTML
-    function getStatusBadge(status) {
-      const statusClass = status.toLowerCase().replace(' ', '-');
-      return `<span class="badge status-badge status-${statusClass}">${status}</span>`;
-    }
-
-    // Get paid badge HTML
-    function getPaidBadge(paid) {
-      const paidClass = paid.toLowerCase();
-      return `<span class="badge paid-badge paid-${paidClass}">${paid}</span>`;
-    }
-
-    // Escape HTML to prevent XSS
-    function escapeHtml(text) {
-      if (!text) return '';
-      const div = document.createElement('div');
-      div.textContent = text;
-      return div.innerHTML;
-    }
-
-    // Add a new row to the table
     function addTransactionRow(transaction) {
-      // Remove "No transactions" message if it exists
       const emptyRow = tableBody.querySelector('tr td[colspan="12"]');
       if (emptyRow) {
         tableBody.innerHTML = '';
@@ -870,20 +1055,6 @@
         return `${String(hours).padStart(2, '0')}:${minutes}`;
       }
       return timeStr;
-    }
-
-    // Get current datetime for completion
-    function getCurrentDateTime() {
-      const now = new Date();
-      const year = now.getFullYear();
-      const month = String(now.getMonth() + 1).padStart(2, '0');
-      const day = String(now.getDate()).padStart(2, '0');
-      const hours = String(now.getHours()).padStart(2, '0');
-      const minutes = String(now.getMinutes()).padStart(2, '0');
-      return {
-        date: `${year}-${month}-${day}`,
-        time: `${hours}:${minutes}`
-      };
     }
 
     // Reset form
@@ -1137,8 +1308,10 @@
             }
           }
 
-          if (isEdit) {
-            // Update existing row
+          // Check if filters are active and refresh filtered view
+          if (Object.keys(currentFilters).length > 0) {
+            applyFilter(currentFilters);
+          } else if (isEdit) {
             if (result.transaction) {
               updateTransactionRow(result.transaction);
             }
@@ -1247,6 +1420,16 @@
 
     modalElement.addEventListener('shown.bs.modal', function() {
       modalElement.querySelector('.modal-content').style.opacity = '';
+    });
+
+    // Filter modal animation
+    filterModalElement.addEventListener('show.bs.modal', function() {
+      filterModalElement.querySelector('.modal-content').style.opacity = '0';
+      void filterModalElement.querySelector('.modal-content').offsetHeight;
+    });
+
+    filterModalElement.addEventListener('shown.bs.modal', function() {
+      filterModalElement.querySelector('.modal-content').style.opacity = '';
     });
   });
 </script>

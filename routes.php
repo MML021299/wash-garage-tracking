@@ -12,6 +12,7 @@ $router->get('/home', '/home/index.php')->only('auth');
 
 // Transactions routes
 $router->get('/transactions', '/transactions/index.php')->only('auth');
+$router->get('/transactions/filter', '/transactions/filter.php')->only('auth');
 $router->post('/transactions/create', '/transactions/create.php')->only('auth');
 $router->post('/transactions/update', '/transactions/update.php')->only('auth');
 $router->post('/transactions/delete', '/transactions/delete.php')->only('auth');

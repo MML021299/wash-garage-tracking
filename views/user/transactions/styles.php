@@ -834,4 +834,164 @@
       font-size: 0.85rem;
     }
   }
+
+  /* ========== FILTER MODAL STYLES ========== */
+  #filterModal .modal-content {
+    border: none;
+    border-radius: 1rem;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+    transform: scale(0.95) translateY(20px);
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  #filterModal.show .modal-content {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+
+  #filterModal .modal-header {
+    transform: translateY(-10px);
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s;
+  }
+
+  #filterModal.show .modal-header {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  #filterModal .modal-body {
+    transform: translateY(10px);
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s;
+  }
+
+  #filterModal.show .modal-body {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  #filterModal .modal-footer {
+    transform: translateY(10px);
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s;
+  }
+
+  #filterModal.show .modal-footer {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  /* Filter form fields staggered animation */
+  #filterModal .modal-body .row .col-md-6 {
+    opacity: 0;
+    transform: translateX(-15px);
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  #filterModal.show .modal-body .row .col-md-6 {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  #filterModal.show .modal-body .row .col-md-6:nth-child(1) {
+    transition-delay: 0.15s;
+  }
+
+  #filterModal.show .modal-body .row .col-md-6:nth-child(2) {
+    transition-delay: 0.2s;
+  }
+
+  #filterModal.show .modal-body .row .col-md-6:nth-child(3) {
+    transition-delay: 0.25s;
+  }
+
+  #filterModal.show .modal-body .row .col-md-6:nth-child(4) {
+    transition-delay: 0.3s;
+  }
+
+  #filterModal.show .modal-body .row .col-md-6:nth-child(5) {
+    transition-delay: 0.35s;
+  }
+
+  #filterModal.show .modal-body .row .col-md-6:nth-child(6) {
+    transition-delay: 0.4s;
+  }
+
+  /* Filter button hover effect */
+  #filterBtn {
+    transition: all 0.3s ease;
+  }
+
+  #filterBtn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  }
+
+  #filterBtn:active {
+    transform: translateY(0);
+  }
+
+  /* Clear filters button */
+  #clearFiltersBtn {
+    transition: all 0.3s ease;
+  }
+
+  #clearFiltersBtn:hover {
+    background-color: #f8f9fa;
+    border-color: #dc3545;
+    color: #dc3545;
+  }
+
+  /* Responsive filter modal */
+  @media (max-width: 576px) {
+    #filterModal .modal-body {
+      padding: 1rem;
+    }
+
+    #filterModal .modal-header {
+      padding: 1rem;
+    }
+
+    #filterModal .modal-footer {
+      padding: 0.75rem 1rem;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    #filterModal .modal-footer .btn {
+      flex: 1;
+      min-width: 80px;
+    }
+
+    #filterModal .modal-body .row .col-md-6 {
+      padding: 0 6px;
+    }
+  }
+
+  /* Mobile responsive filter button */
+  @media (max-width: 576px) {
+    .d-flex.justify-content-between.align-items-center {
+      flex-direction: column;
+      align-items: stretch !important;
+      gap: 10px;
+    }
+
+    .d-flex.justify-content-between.align-items-center .d-flex {
+      width: 100%;
+    }
+
+    .d-flex.justify-content-between.align-items-center .d-flex .btn {
+      flex: 1;
+    }
+
+    #filterBtn {
+      flex: 1;
+    }
+
+    #createTransactionBtn {
+      flex: 2;
+    }
+  }
 </style>

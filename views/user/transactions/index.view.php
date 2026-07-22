@@ -15,9 +15,14 @@ require base_path('views/user/transactions/styles.php');
       <div class="page-content">
         <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
           <h4 class="text-secondary mb-0">Transaction Management</h4>
-          <button class="btn btn-primary" id="createTransactionBtn">
-            <i class="bi bi-plus-circle me-1"></i> Create Transaction
-          </button>
+          <div class="d-flex gap-2">
+            <button class="btn btn-outline-secondary" id="filterBtn">
+              <i class="bi bi-funnel me-1"></i> Filter
+            </button>
+            <button class="btn btn-primary" id="createTransactionBtn">
+              <i class="bi bi-plus-circle me-1"></i> Create Transaction
+            </button>
+          </div>
         </div>
 
         <!-- Transactions Table -->
@@ -232,6 +237,106 @@ require base_path('views/user/transactions/styles.php');
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
           <button type="button" class="btn btn-primary" id="saveTransactionBtn">
             <i class="bi bi-save me-1"></i> Save Transaction
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filter Modal -->
+  <div class="modal fade" id="filterModal" tabindex="-1" aria-labelledby="filterModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header" style="background: linear-gradient(135deg, #f0f7fe 0%, #e3eef9 100%); border-bottom: 1px solid rgba(90, 169, 230, 0.15);">
+          <h5 class="modal-title" id="filterModalLabel">
+            <i class="bi bi-funnel me-2"></i> Filter Transactions
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <form id="filterForm">
+            <div class="row g-3">
+              <!-- Bay -->
+              <div class="col-md-6">
+                <label for="filter_bay" class="form-label">Bay</label>
+                <select class="form-select" id="filter_bay" name="bay">
+                  <option value="">All Bays</option>
+                  <option value="Bay 1">Bay 1</option>
+                  <option value="Bay 2">Bay 2</option>
+                  <option value="Bay 3">Bay 3</option>
+                </select>
+              </div>
+
+              <!-- Status -->
+              <div class="col-md-6">
+                <label for="filter_status" class="form-label">Status</label>
+                <select class="form-select" id="filter_status" name="status">
+                  <option value="">All Statuses</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Completed">Completed</option>
+                </select>
+              </div>
+
+              <!-- Paid -->
+              <div class="col-md-6">
+                <label for="filter_paid" class="form-label">Paid</label>
+                <select class="form-select" id="filter_paid" name="paid">
+                  <option value="">All</option>
+                  <option value="Yes">Yes</option>
+                  <option value="No">No</option>
+                </select>
+              </div>
+
+              <!-- Amount Range -->
+              <div class="col-md-6">
+                <label class="form-label">Amount Range</label>
+                <div class="row g-2">
+                  <div class="col-6">
+                    <input type="number" class="form-control" id="filter_amount_min" name="amount_min" placeholder="Min" step="0.01" min="0">
+                  </div>
+                  <div class="col-6">
+                    <input type="number" class="form-control" id="filter_amount_max" name="amount_max" placeholder="Max" step="0.01" min="0">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Date In Range -->
+              <div class="col-md-6">
+                <label class="form-label">Date In Range</label>
+                <div class="row g-2">
+                  <div class="col-6">
+                    <input type="date" class="form-control" id="filter_date_in_from" name="date_in_from" placeholder="From">
+                  </div>
+                  <div class="col-6">
+                    <input type="date" class="form-control" id="filter_date_in_to" name="date_in_to" placeholder="To">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Date Completed Range -->
+              <div class="col-md-6">
+                <label class="form-label">Date Completed Range</label>
+                <div class="row g-2">
+                  <div class="col-6">
+                    <input type="date" class="form-control" id="filter_date_completed_from" name="date_completed_from" placeholder="From">
+                  </div>
+                  <div class="col-6">
+                    <input type="date" class="form-control" id="filter_date_completed_to" name="date_completed_to" placeholder="To">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer" style="border-top: 1px solid rgba(90, 169, 230, 0.15);">
+          <button type="button" class="btn btn-secondary" id="clearFiltersBtn">
+            <i class="bi bi-eraser me-1"></i> Clear Filters
+          </button>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+            <i class="bi bi-x me-1"></i> Cancel
+          </button>
+          <button type="button" class="btn btn-primary" id="applyFiltersBtn">
+            <i class="bi bi-check me-1"></i> Apply Filters
           </button>
         </div>
       </div>
