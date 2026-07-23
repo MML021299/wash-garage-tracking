@@ -33,26 +33,278 @@
     const clearFiltersBtn = document.getElementById('clearFiltersBtn');
     const filterForm = document.getElementById('filterForm');
 
+    // ========== DROPDOWN OVERLAY SYSTEM ==========
+    // Create a single overlay container at the body level
+    const dropdownOverlayContainer = document.createElement('div');
+    dropdownOverlayContainer.className = 'dropdown-overlay-container';
+    dropdownOverlayContainer.id = 'dropdownOverlayContainer';
+    document.body.appendChild(dropdownOverlayContainer);
+
     // Service related elements
-    const serviceSelect = document.getElementById('service');
+    const serviceDisplay = document.getElementById('serviceDisplay');
+    const serviceHiddenInput = document.getElementById('service');
     const newServiceContainer = document.getElementById('newServiceInputContainer');
     const newServiceInput = document.getElementById('newServiceInput');
     const addServiceBtn = document.getElementById('addServiceBtn');
     const cancelServiceBtn = document.getElementById('cancelServiceBtn');
     const deleteServiceBtn = document.getElementById('deleteServiceBtn');
+    let selectedServiceId = null;
+    let selectedServiceName = '';
+    let serviceOptionsData = [];
 
     // Car Model related elements
-    const carSelect = document.getElementById('car_model');
+    const carDisplay = document.getElementById('carDisplay');
+    const carHiddenInput = document.getElementById('car_model');
     const newCarContainer = document.getElementById('newCarInputContainer');
     const newCarInput = document.getElementById('newCarInput');
     const addCarBtn = document.getElementById('addCarBtn');
     const cancelCarBtn = document.getElementById('cancelCarBtn');
     const deleteCarBtn = document.getElementById('deleteCarBtn');
+    let selectedCarId = null;
+    let selectedCarName = '';
+    let carOptionsData = [];
 
     // Status and completion fields
     const statusSelect = document.getElementById('status');
     const dateCompletedInput = document.getElementById('date_completed');
     const timeCompletedInput = document.getElementById('time_completed');
+
+    // ========== HELPER FUNCTIONS FOR OVERLAY DROPDOWN ==========
+
+    function buildServiceOptions() {
+      const options = [];
+      // Get options from PHP rendered options
+      const phpOptions = document.querySelectorAll('#serviceOptions .dropdown-option');
+      phpOptions.forEach(opt => {
+        if (opt.dataset.value !== '__add_new__') {
+          options.push({
+            value: opt.dataset.value,
+            serviceId: opt.dataset.serviceId || null,
+            label: opt.textContent.trim()
+          });
+        }
+      });
+      // Add the "Add new" option
+      options.push({
+        value: '__add_new__',
+        serviceId: null,
+        label: '➕ Add new service...',
+        isAddNew: true
+      });
+      return options;
+    }
+
+    function buildCarOptions() {
+      const options = [];
+      const phpOptions = document.querySelectorAll('#carOptions .dropdown-option');
+      phpOptions.forEach(opt => {
+        if (opt.dataset.value !== '__add_new__') {
+          options.push({
+            value: opt.dataset.value,
+            carId: opt.dataset.carId || null,
+            label: opt.textContent.trim()
+          });
+        }
+      });
+      options.push({
+        value: '__add_new__',
+        carId: null,
+        label: '➕ Add new car model...',
+        isAddNew: true
+      });
+      return options;
+    }
+
+    function renderDropdownOverlay(options, selectedValue, type, displayElement) {
+      // Remove existing overlay
+      const existingOverlay = dropdownOverlayContainer.querySelector('.dropdown-options-overlay');
+      if (existingOverlay) {
+        existingOverlay.remove();
+      }
+
+      const overlay = document.createElement('div');
+      overlay.className = 'dropdown-options-overlay';
+      overlay.dataset.type = type;
+
+      // Find the position of the display element
+      const rect = displayElement.getBoundingClientRect();
+      overlay.style.left = rect.left + 'px';
+      overlay.style.top = (rect.bottom + 4) + 'px';
+      overlay.style.width = rect.width + 'px';
+
+      options.forEach(opt => {
+        const optionEl = document.createElement('div');
+        optionEl.className = 'dropdown-option';
+        if (opt.value === selectedValue) {
+          optionEl.classList.add('selected');
+        }
+        if (opt.isAddNew) {
+          optionEl.classList.add('add-new-option');
+        }
+        optionEl.dataset.value = opt.value;
+        if (opt.serviceId) optionEl.dataset.serviceId = opt.serviceId;
+        if (opt.carId) optionEl.dataset.carId = opt.carId;
+        optionEl.textContent = opt.label;
+
+        optionEl.addEventListener('click', function(e) {
+          e.stopPropagation();
+          const value = this.dataset.value;
+          if (type === 'service') {
+            if (value === '__add_new__') {
+              closeDropdownOverlay();
+              newServiceContainer.style.display = 'block';
+              setTimeout(() => newServiceInput.focus(), 100);
+              return;
+            }
+            const label = this.textContent.trim();
+            const serviceId = this.dataset.serviceId || null;
+            selectServiceOption(value, label, serviceId);
+          } else {
+            if (value === '__add_new__') {
+              closeDropdownOverlay();
+              newCarContainer.style.display = 'block';
+              setTimeout(() => newCarInput.focus(), 100);
+              return;
+            }
+            const label = this.textContent.trim();
+            const carId = this.dataset.carId || null;
+            selectCarOption(value, label, carId);
+          }
+          closeDropdownOverlay();
+        });
+
+        overlay.appendChild(optionEl);
+      });
+
+      dropdownOverlayContainer.appendChild(overlay);
+
+      // Trigger show animation
+      requestAnimationFrame(() => {
+        overlay.classList.add('show');
+      });
+    }
+
+    function closeDropdownOverlay() {
+      const overlay = dropdownOverlayContainer.querySelector('.dropdown-options-overlay');
+      if (overlay) {
+        overlay.classList.remove('show');
+        setTimeout(() => {
+          if (overlay.parentNode) {
+            overlay.remove();
+          }
+        }, 200);
+      }
+    }
+
+    function selectServiceOption(value, label, serviceId) {
+      const placeholder = serviceDisplay.querySelector('.dropdown-placeholder');
+      placeholder.textContent = label;
+      placeholder.style.color = '#1a1a1a';
+      serviceHiddenInput.value = value;
+      selectedServiceName = value;
+      selectedServiceId = serviceId;
+
+      if (serviceId) {
+        deleteServiceBtn.style.display = 'inline-flex';
+        deleteServiceBtn.dataset.serviceId = serviceId;
+        deleteServiceBtn.dataset.serviceName = value;
+      } else {
+        deleteServiceBtn.style.display = 'none';
+      }
+
+      serviceDisplay.classList.remove('active');
+    }
+
+    function selectCarOption(value, label, carId) {
+      const placeholder = carDisplay.querySelector('.dropdown-placeholder');
+      placeholder.textContent = label;
+      placeholder.style.color = '#1a1a1a';
+      carHiddenInput.value = value;
+      selectedCarName = value;
+      selectedCarId = carId;
+
+      if (carId) {
+        deleteCarBtn.style.display = 'inline-flex';
+        deleteCarBtn.dataset.carId = carId;
+        deleteCarBtn.dataset.carName = value;
+      } else {
+        deleteCarBtn.style.display = 'none';
+      }
+
+      carDisplay.classList.remove('active');
+    }
+
+    // ========== SERVICE DROPDOWN HANDLERS ==========
+
+    serviceDisplay.addEventListener('click', function(e) {
+      e.stopPropagation();
+      const isOpen = dropdownOverlayContainer.querySelector('.dropdown-options-overlay[data-type="service"]');
+      if (isOpen) {
+        closeDropdownOverlay();
+        this.classList.remove('active');
+        return;
+      }
+
+      closeDropdownOverlay();
+      serviceOptionsData = buildServiceOptions();
+      renderDropdownOverlay(serviceOptionsData, serviceHiddenInput.value, 'service', this);
+      this.classList.add('active');
+    });
+
+    // ========== CAR DROPDOWN HANDLERS ==========
+
+    carDisplay.addEventListener('click', function(e) {
+      e.stopPropagation();
+      const isOpen = dropdownOverlayContainer.querySelector('.dropdown-options-overlay[data-type="car"]');
+      if (isOpen) {
+        closeDropdownOverlay();
+        this.classList.remove('active');
+        return;
+      }
+
+      closeDropdownOverlay();
+      carOptionsData = buildCarOptions();
+      renderDropdownOverlay(carOptionsData, carHiddenInput.value, 'car', this);
+      this.classList.add('active');
+    });
+
+    // ========== CLOSE DROPDOWN ON OUTSIDE CLICK ==========
+
+    document.addEventListener('click', function(e) {
+      const overlay = dropdownOverlayContainer.querySelector('.dropdown-options-overlay');
+      if (overlay) {
+        const isClickInside = overlay.contains(e.target);
+        const isClickOnDisplay = e.target.closest('.custom-dropdown-display');
+        if (!isClickInside && !isClickOnDisplay) {
+          closeDropdownOverlay();
+          document.querySelectorAll('.custom-dropdown-display.active').forEach(el => {
+            el.classList.remove('active');
+          });
+        }
+      }
+    });
+
+    // ========== CLOSE DROPDOWN ON ESC ==========
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        closeDropdownOverlay();
+        document.querySelectorAll('.custom-dropdown-display.active').forEach(el => {
+          el.classList.remove('active');
+        });
+      }
+    });
+
+    // ========== CLOSE DROPDOWN ON SCROLL ==========
+
+    document.addEventListener('scroll', function() {
+      closeDropdownOverlay();
+      document.querySelectorAll('.custom-dropdown-display.active').forEach(el => {
+        el.classList.remove('active');
+      });
+    }, {
+      passive: true
+    });
 
     // ========== DELETE TRANSACTION MODAL ==========
     const deleteModalElement = document.getElementById('deleteModal');
@@ -265,11 +517,6 @@
             wch: 12
           } // Paid
         ];
-
-        // Style the header row
-        ws['!rows'] = [{
-          hpx: 25
-        }];
 
         // Add to workbook
         XLSX.utils.book_append_sheet(wb, ws, 'Transactions');
@@ -656,12 +903,6 @@
       showInfo('Filters cleared');
     });
 
-    // Reset filter form when modal is hidden
-    filterModalElement.addEventListener('hidden.bs.modal', function() {
-      // Don't reset automatically - keep the values
-    });
-
-    // Apply filter to table
     async function applyFilter(filters) {
       try {
         // Show loading state
@@ -833,55 +1074,17 @@
 
     // ========== SERVICE MANAGEMENT ==========
 
-    // Show/hide new service input and delete button
-    serviceSelect.addEventListener('change', function() {
-      if (this.value === '__add_new__') {
-        newServiceContainer.style.display = 'block';
-        setTimeout(() => {
-          newServiceInput.focus();
-        }, 100);
-        // Reset select to previous value or empty
-        const options = this.options;
-        for (let i = 0; i < options.length; i++) {
-          if (options[i].value && options[i].value !== '__add_new__') {
-            this.value = options[i].value;
-            break;
-          }
-        }
-        deleteServiceBtn.style.display = 'none';
-      } else {
-        newServiceContainer.style.display = 'none';
-        newServiceInput.value = '';
-
-        // Show delete button if a valid service is selected
-        const selectedOption = this.options[this.selectedIndex];
-        const serviceId = selectedOption ? selectedOption.dataset.serviceId : null;
-        const isAddNew = this.value === '__add_new__';
-        const hasValue = this.value && this.value !== '';
-
-        if (serviceId && !isAddNew && hasValue) {
-          deleteServiceBtn.style.display = 'inline-flex';
-          deleteServiceBtn.dataset.serviceId = serviceId;
-          deleteServiceBtn.dataset.serviceName = this.value;
-        } else {
-          deleteServiceBtn.style.display = 'none';
-        }
-      }
-    });
-
-    // Cancel adding new service
     cancelServiceBtn.addEventListener('click', function() {
       newServiceContainer.style.display = 'none';
       newServiceInput.value = '';
-      // Reset select to first option
-      const options = serviceSelect.options;
-      if (options.length > 0 && options[0].value === '') {
-        serviceSelect.selectedIndex = 0;
-      }
       deleteServiceBtn.style.display = 'none';
+      const placeholder = serviceDisplay.querySelector('.dropdown-placeholder');
+      if (!serviceHiddenInput.value) {
+        placeholder.textContent = 'Select or add service...';
+        placeholder.style.color = '#6b7280';
+      }
     });
 
-    // Add new service
     addServiceBtn.addEventListener('click', async function() {
       const serviceName = newServiceInput.value.trim();
       if (!serviceName) {
@@ -892,21 +1095,6 @@
           newServiceInput.style.borderColor = '';
         }, 2000);
         return;
-      }
-
-      // Check if service already exists in dropdown (case insensitive)
-      const options = serviceSelect.options;
-      for (let i = 0; i < options.length; i++) {
-        if (options[i].value.toLowerCase() === serviceName.toLowerCase()) {
-          serviceSelect.value = options[i].value;
-          showInfo('Service already exists in the list', 'Info');
-          newServiceContainer.style.display = 'none';
-          newServiceInput.value = '';
-          // Trigger change event to show delete button
-          const event = new Event('change');
-          serviceSelect.dispatchEvent(event);
-          return;
-        }
       }
 
       // Disable button and show loading state
@@ -934,26 +1122,22 @@
             showInfo(`Service "${serviceName}" already exists`);
           } else {
             // Add new service to dropdown
-            const newOption = document.createElement('option');
-            newOption.value = result.service.name;
-            newOption.textContent = result.service.name;
+            const phpOptionsContainer = document.querySelector('#serviceOptions .dropdown-options-scroll');
+            const newOption = document.createElement('div');
+            newOption.className = 'dropdown-option';
+            newOption.dataset.value = result.service.name;
             newOption.dataset.serviceId = result.service.id;
-            // Insert before the "Add new service" option
-            serviceSelect.insertBefore(newOption, serviceSelect.options[serviceSelect.options.length - 1]);
+            newOption.textContent = result.service.name;
+            const addNewOption = phpOptionsContainer.querySelector('.add-new-option');
+            phpOptionsContainer.insertBefore(newOption, addNewOption);
 
             showSuccess(`Service "${serviceName}" added successfully`);
           }
 
-          // Select the service
-          serviceSelect.value = serviceName;
+          selectServiceOption(serviceName, serviceName, result.service ? result.service.id : null);
 
-          // Hide the new service input with animation
           newServiceContainer.style.display = 'none';
           newServiceInput.value = '';
-
-          // Trigger change event to show delete button
-          const event = new Event('change');
-          serviceSelect.dispatchEvent(event);
         } else {
           showError(result.message);
         }
@@ -1022,20 +1206,20 @@
           showSuccess(result.message);
 
           // Remove the service from dropdown
-          const options = serviceSelect.options;
+          const options = document.querySelectorAll('#serviceOptions .dropdown-option');
           for (let i = 0; i < options.length; i++) {
-            if (options[i].dataset && options[i].dataset.serviceId == serviceId) {
-              serviceSelect.remove(i);
+            if (options[i].dataset.serviceId == serviceId) {
+              options[i].remove();
               break;
             }
           }
 
-          // Reset select to first option
-          if (serviceSelect.options.length > 0) {
-            serviceSelect.selectedIndex = 0;
-          }
-
-          // Hide delete button
+          serviceHiddenInput.value = '';
+          selectedServiceId = null;
+          selectedServiceName = '';
+          const placeholder = serviceDisplay.querySelector('.dropdown-placeholder');
+          placeholder.textContent = 'Select or add service...';
+          placeholder.style.color = '#6b7280';
           deleteServiceBtn.style.display = 'none';
         } else {
           showError(result.message);
@@ -1052,47 +1236,15 @@
 
     // ========== CAR MODEL MANAGEMENT ==========
 
-    carSelect.addEventListener('change', function() {
-      if (this.value === '__add_new__') {
-        newCarContainer.style.display = 'block';
-        setTimeout(() => {
-          newCarInput.focus();
-        }, 100);
-        const options = this.options;
-        for (let i = 0; i < options.length; i++) {
-          if (options[i].value && options[i].value !== '__add_new__') {
-            this.value = options[i].value;
-            break;
-          }
-        }
-        deleteCarBtn.style.display = 'none';
-      } else {
-        newCarContainer.style.display = 'none';
-        newCarInput.value = '';
-
-        const selectedOption = this.options[this.selectedIndex];
-        const carId = selectedOption ? selectedOption.dataset.carId : null;
-        const isAddNew = this.value === '__add_new__';
-        const hasValue = this.value && this.value !== '';
-
-        if (carId && !isAddNew && hasValue) {
-          deleteCarBtn.style.display = 'inline-flex';
-          deleteCarBtn.dataset.carId = carId;
-          deleteCarBtn.dataset.carName = this.value;
-        } else {
-          deleteCarBtn.style.display = 'none';
-        }
-      }
-    });
-
     cancelCarBtn.addEventListener('click', function() {
       newCarContainer.style.display = 'none';
       newCarInput.value = '';
-      const options = carSelect.options;
-      if (options.length > 0 && options[0].value === '') {
-        carSelect.selectedIndex = 0;
-      }
       deleteCarBtn.style.display = 'none';
+      const placeholder = carDisplay.querySelector('.dropdown-placeholder');
+      if (!carHiddenInput.value) {
+        placeholder.textContent = 'Select or add car model...';
+        placeholder.style.color = '#6b7280';
+      }
     });
 
     addCarBtn.addEventListener('click', async function() {
@@ -1105,19 +1257,6 @@
           newCarInput.style.borderColor = '';
         }, 2000);
         return;
-      }
-
-      const options = carSelect.options;
-      for (let i = 0; i < options.length; i++) {
-        if (options[i].value.toLowerCase() === carName.toLowerCase()) {
-          carSelect.value = options[i].value;
-          showInfo('Car model already exists in the list', 'Info');
-          newCarContainer.style.display = 'none';
-          newCarInput.value = '';
-          const event = new Event('change');
-          carSelect.dispatchEvent(event);
-          return;
-        }
       }
 
       addCarBtn.disabled = true;
@@ -1141,19 +1280,22 @@
           if (result.exists) {
             showInfo(`Car model "${carName}" already exists`);
           } else {
-            const newOption = document.createElement('option');
-            newOption.value = result.carModel.name;
-            newOption.textContent = result.carModel.name;
+            const phpOptionsContainer = document.querySelector('#carOptions .dropdown-options-scroll');
+            const newOption = document.createElement('div');
+            newOption.className = 'dropdown-option';
+            newOption.dataset.value = result.carModel.name;
             newOption.dataset.carId = result.carModel.id;
-            carSelect.insertBefore(newOption, carSelect.options[carSelect.options.length - 1]);
+            newOption.textContent = result.carModel.name;
+            const addNewOption = phpOptionsContainer.querySelector('.add-new-option');
+            phpOptionsContainer.insertBefore(newOption, addNewOption);
+
             showSuccess(`Car model "${carName}" added successfully`);
           }
 
-          carSelect.value = carName;
+          selectCarOption(carName, carName, result.carModel ? result.carModel.id : null);
+
           newCarContainer.style.display = 'none';
           newCarInput.value = '';
-          const event = new Event('change');
-          carSelect.dispatchEvent(event);
         } else {
           showError(result.message);
         }
@@ -1212,18 +1354,20 @@
         if (result.success) {
           showSuccess(result.message);
 
-          const options = carSelect.options;
+          const options = document.querySelectorAll('#carOptions .dropdown-option');
           for (let i = 0; i < options.length; i++) {
-            if (options[i].dataset && options[i].dataset.carId == carId) {
-              carSelect.remove(i);
+            if (options[i].dataset.carId == carId) {
+              options[i].remove();
               break;
             }
           }
 
-          if (carSelect.options.length > 0) {
-            carSelect.selectedIndex = 0;
-          }
-
+          carHiddenInput.value = '';
+          selectedCarId = null;
+          selectedCarName = '';
+          const placeholder = carDisplay.querySelector('.dropdown-placeholder');
+          placeholder.textContent = 'Select or add car model...';
+          placeholder.style.color = '#6b7280';
           deleteCarBtn.style.display = 'none';
         } else {
           showError(result.message);
@@ -1356,17 +1500,6 @@
     }
 
     // ========== TABLE MANAGEMENT FUNCTIONS ==========
-
-    // Format date for display
-    function formatDateForDisplay(dateStr) {
-      if (!dateStr) return '-';
-      const d = new Date(dateStr);
-      return d.toLocaleDateString('en-US', {
-        month: 'short',
-        day: '2-digit',
-        year: 'numeric'
-      });
-    }
 
     function addTransactionRow(transaction) {
       const emptyRow = tableBody.querySelector('tr td[colspan="11"]');
@@ -1624,10 +1757,25 @@
     function resetForm() {
       form.reset();
       transactionId.value = '';
-      document.getElementById('service').value = '';
+
+      serviceHiddenInput.value = '';
+      selectedServiceId = null;
+      selectedServiceName = '';
+      const servicePlaceholder = serviceDisplay.querySelector('.dropdown-placeholder');
+      servicePlaceholder.textContent = 'Select or add service...';
+      servicePlaceholder.style.color = '#6b7280';
+      deleteServiceBtn.style.display = 'none';
+
+      carHiddenInput.value = '';
+      selectedCarId = null;
+      selectedCarName = '';
+      const carPlaceholder = carDisplay.querySelector('.dropdown-placeholder');
+      carPlaceholder.textContent = 'Select or add car model...';
+      carPlaceholder.style.color = '#6b7280';
+      deleteCarBtn.style.display = 'none';
+
       document.getElementById('amount').value = '';
       document.getElementById('bay').value = '';
-      document.getElementById('car_model').value = '';
       document.getElementById('date_in').value = '';
       document.getElementById('time_in').value = '';
       document.getElementById('status').value = '';
@@ -1635,28 +1783,13 @@
       dateCompletedInput.value = '';
       timeCompletedInput.value = '';
 
-      // Reset service dropdown
-      const serviceOptions = serviceSelect.options;
-      if (serviceOptions.length > 0 && serviceOptions[0].value === '') {
-        serviceSelect.selectedIndex = 0;
-      }
-
       // Hide new service input
       newServiceContainer.style.display = 'none';
       newServiceInput.value = '';
-
-      // Hide delete service button
-      deleteServiceBtn.style.display = 'none';
       deleteServiceBtn.disabled = false;
 
-      // Reset car dropdown
-      const carOptions = carSelect.options;
-      if (carOptions.length > 0 && carOptions[0].value === '') {
-        carSelect.selectedIndex = 0;
-      }
       newCarContainer.style.display = 'none';
       newCarInput.value = '';
-      deleteCarBtn.style.display = 'none';
       deleteCarBtn.disabled = false;
 
       const today = new Date();
@@ -1675,52 +1808,9 @@
     function populateForm(transaction) {
       transactionId.value = transaction.id;
 
-      // Set service select
-      const serviceOptions = serviceSelect.options;
-      let serviceFound = false;
-      for (let i = 0; i < serviceOptions.length; i++) {
-        if (serviceOptions[i].value === transaction.service) {
-          serviceSelect.value = serviceOptions[i].value;
-          serviceFound = true;
-          // Trigger change event to show delete button
-          const event = new Event('change');
-          serviceSelect.dispatchEvent(event);
-          break;
-        }
-      }
-      // If service not found in dropdown, add it temporarily
-      if (!serviceFound && transaction.service) {
-        const newOption = document.createElement('option');
-        newOption.value = transaction.service;
-        newOption.textContent = transaction.service;
-        serviceSelect.insertBefore(newOption, serviceSelect.options[serviceSelect.options.length - 1]);
-        serviceSelect.value = transaction.service;
-        // Trigger change event to show delete button
-        const event = new Event('change');
-        serviceSelect.dispatchEvent(event);
-      }
+      selectServiceOption(transaction.service, transaction.service, null);
 
-      // Set car model select
-      const carOptions = carSelect.options;
-      let carFound = false;
-      for (let i = 0; i < carOptions.length; i++) {
-        if (carOptions[i].value === transaction.car_model) {
-          carSelect.value = carOptions[i].value;
-          carFound = true;
-          const event = new Event('change');
-          carSelect.dispatchEvent(event);
-          break;
-        }
-      }
-      if (!carFound && transaction.car_model) {
-        const newOption = document.createElement('option');
-        newOption.value = transaction.car_model;
-        newOption.textContent = transaction.car_model;
-        carSelect.insertBefore(newOption, carSelect.options[carSelect.options.length - 1]);
-        carSelect.value = transaction.car_model;
-        const event = new Event('change');
-        carSelect.dispatchEvent(event);
-      }
+      selectCarOption(transaction.car_model, transaction.car_model, null);
 
       let amountValue = transaction.amount || '';
       amountValue = amountValue.replace(/[₱,]/g, '').trim();
@@ -1776,7 +1866,13 @@
 
     // Save transaction (Create or Update)
     async function saveTransaction() {
+      const serviceValue = serviceHiddenInput.value;
+      const carValue = carHiddenInput.value;
+
       const formData = new FormData(form);
+      formData.set('service', serviceValue);
+      formData.set('car_model', carValue);
+
       const data = Object.fromEntries(formData);
 
       // Validate required fields
@@ -1836,38 +1932,44 @@
 
           // If a new service was created, add it to the dropdown
           if (result.newService) {
-            const options = serviceSelect.options;
+            const phpOptionsContainer = document.querySelector('#serviceOptions .dropdown-options-scroll');
+            const options = phpOptionsContainer.querySelectorAll('.dropdown-option');
             let exists = false;
             for (let i = 0; i < options.length; i++) {
-              if (options[i].value === result.newService.name) {
+              if (options[i].dataset.value === result.newService.name) {
                 exists = true;
                 break;
               }
             }
             if (!exists) {
-              const newOption = document.createElement('option');
-              newOption.value = result.newService.name;
-              newOption.textContent = result.newService.name;
+              const newOption = document.createElement('div');
+              newOption.className = 'dropdown-option';
+              newOption.dataset.value = result.newService.name;
               newOption.dataset.serviceId = result.newService.id;
-              serviceSelect.insertBefore(newOption, serviceSelect.options[serviceSelect.options.length - 1]);
+              newOption.textContent = result.newService.name;
+              const addNewOption = phpOptionsContainer.querySelector('.add-new-option');
+              phpOptionsContainer.insertBefore(newOption, addNewOption);
             }
           }
 
           if (result.newCarModel) {
-            const options = carSelect.options;
+            const phpOptionsContainer = document.querySelector('#carOptions .dropdown-options-scroll');
+            const options = phpOptionsContainer.querySelectorAll('.dropdown-option');
             let exists = false;
             for (let i = 0; i < options.length; i++) {
-              if (options[i].value === result.newCarModel.name) {
+              if (options[i].dataset.value === result.newCarModel.name) {
                 exists = true;
                 break;
               }
             }
             if (!exists) {
-              const newOption = document.createElement('option');
-              newOption.value = result.newCarModel.name;
-              newOption.textContent = result.newCarModel.name;
+              const newOption = document.createElement('div');
+              newOption.className = 'dropdown-option';
+              newOption.dataset.value = result.newCarModel.name;
               newOption.dataset.carId = result.newCarModel.id;
-              carSelect.insertBefore(newOption, carSelect.options[carSelect.options.length - 1]);
+              newOption.textContent = result.newCarModel.name;
+              const addNewOption = phpOptionsContainer.querySelector('.add-new-option');
+              phpOptionsContainer.insertBefore(newOption, addNewOption);
             }
           }
 
@@ -1973,6 +2075,7 @@
     // Reset form when modal is hidden
     modalElement.addEventListener('hidden.bs.modal', function() {
       resetForm();
+      closeDropdownOverlay();
     });
 
     // Modal animation setup

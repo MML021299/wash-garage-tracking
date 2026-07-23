@@ -161,12 +161,177 @@
     }
   }
 
+  /* ========== CUSTOM DROPDOWN STYLES ========== */
+
+  .custom-dropdown-wrapper {
+    position: relative;
+    width: 100%;
+  }
+
+  /* Dropdown display (the visible part) */
+  .custom-dropdown-display {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    height: 46px;
+    padding: 0.6rem 1rem;
+    padding-right: 2.5rem;
+    border-radius: 8px;
+    border: 2px solid #e2e8f0;
+    background-color: #fff;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    user-select: none;
+    position: relative;
+  }
+
+  .custom-dropdown-display:hover {
+    border-color: #4f8cff;
+    background-color: #f8faff;
+  }
+
+  .custom-dropdown-display.active {
+    border-color: #4f8cff;
+    box-shadow: 0 0 0 4px rgba(79, 140, 255, 0.15);
+  }
+
+  .custom-dropdown-display .dropdown-placeholder {
+    color: #6b7280;
+    font-size: 0.95rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .custom-dropdown-display .dropdown-arrow {
+    color: #6b7280;
+    font-size: 0.8rem;
+    transition: transform 0.3s ease;
+    position: absolute;
+    right: 1rem;
+  }
+
+  .custom-dropdown-display.active .dropdown-arrow {
+    transform: rotate(180deg);
+  }
+
+  /* ========== DROPDOWN OVERLAY - RENDERED AT BODY LEVEL ========== */
+  .dropdown-overlay-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 9999999;
+    overflow: visible !important;
+  }
+
+  .dropdown-overlay-container .dropdown-options-overlay {
+    position: absolute;
+    background: #ffffff;
+    border-radius: 8px;
+    border: 2px solid #e2e8f0;
+    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.25);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-8px) scale(0.98);
+    transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    pointer-events: none;
+    overflow: hidden;
+    min-width: 280px;
+    max-height: 300px;
+    overflow-y: auto;
+  }
+
+  .dropdown-overlay-container .dropdown-options-overlay.show {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+  }
+
+  .dropdown-overlay-container .dropdown-options-overlay .dropdown-option {
+    padding: 10px 14px;
+    font-size: 0.9rem;
+    color: #1a1a1a;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    border-bottom: 1px solid #f3f4f6;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+
+  .dropdown-overlay-container .dropdown-options-overlay .dropdown-option:last-child {
+    border-bottom: none;
+  }
+
+  .dropdown-overlay-container .dropdown-options-overlay .dropdown-option:hover {
+    background: #f0f7ff;
+    color: #4f8cff;
+  }
+
+  .dropdown-overlay-container .dropdown-options-overlay .dropdown-option.selected {
+    background: #4f8cff;
+    color: #ffffff;
+    font-weight: 500;
+  }
+
+  .dropdown-overlay-container .dropdown-options-overlay .dropdown-option.selected:hover {
+    background: #3b6fd4;
+  }
+
+  .dropdown-overlay-container .dropdown-options-overlay .dropdown-option.add-new-option {
+    color: #4f8cff;
+    font-weight: 600;
+    background: #f8faff;
+    border-top: 2px solid #e2e8f0;
+    border-bottom: none;
+    position: sticky;
+    bottom: 0;
+  }
+
+  .dropdown-overlay-container .dropdown-options-overlay .dropdown-option.add-new-option:hover {
+    background: #e8f0fe;
+    color: #2a5ab8;
+  }
+
+  /* Custom scrollbar for overlay dropdown */
+  .dropdown-overlay-container .dropdown-options-overlay::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .dropdown-overlay-container .dropdown-options-overlay::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 3px;
+  }
+
+  .dropdown-overlay-container .dropdown-options-overlay::-webkit-scrollbar-thumb {
+    background: #4f8cff;
+    border-radius: 3px;
+  }
+
+  .dropdown-overlay-container .dropdown-options-overlay::-webkit-scrollbar-thumb:hover {
+    background: #3b6fd4;
+  }
+
+  .dropdown-overlay-container .dropdown-options-overlay {
+    scrollbar-width: thin;
+    scrollbar-color: #4f8cff #f1f1f1;
+  }
+
   /* ========== ENHANCED SERVICE & CAR MODEL INPUT STYLING ========== */
 
   /* Service and Car input group containers */
   .service-input-wrapper,
   .car-input-wrapper {
     position: relative;
+    overflow: visible !important;
   }
 
   /* Service and Car select containers with delete button */
@@ -176,11 +341,7 @@
     align-items: center;
     gap: 8px;
     position: relative;
-  }
-
-  .service-select-container .service-select-enhanced,
-  .car-select-container .car-select-enhanced {
-    flex: 1;
+    overflow: visible !important;
   }
 
   .service-select-container .delete-service-btn,
@@ -216,62 +377,6 @@
   .service-select-container .delete-service-btn i,
   .car-select-container .delete-car-btn i {
     font-size: 1rem;
-  }
-
-  .service-select-container .delete-service-btn.show,
-  .car-select-container .delete-car-btn.show {
-    display: flex;
-  }
-
-  /* Enhanced service and car select styling */
-  .service-select-enhanced,
-  .car-select-enhanced {
-    border-radius: 8px;
-    border: 2px solid #e2e8f0;
-    padding: 0.6rem 1rem;
-    font-size: 0.95rem;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    background-color: #fff;
-    cursor: pointer;
-    appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 1rem center;
-    padding-right: 2.5rem;
-    width: 100%;
-    height: 46px;
-  }
-
-  .service-select-enhanced:focus,
-  .car-select-enhanced:focus {
-    border-color: #4f8cff;
-    box-shadow: 0 0 0 4px rgba(79, 140, 255, 0.15);
-    outline: none;
-  }
-
-  .service-select-enhanced:hover,
-  .car-select-enhanced:hover {
-    border-color: #4f8cff;
-    background-color: #f8faff;
-  }
-
-  .service-select-enhanced option,
-  .car-select-enhanced option {
-    padding: 8px 12px;
-  }
-
-  .service-select-enhanced option:checked,
-  .car-select-enhanced option:checked {
-    background: #4f8cff;
-    color: white;
-  }
-
-  .service-select-enhanced option.add-new-option,
-  .car-select-enhanced option.add-new-option {
-    color: #4f8cff;
-    font-weight: 600;
-    background: #f0f7ff;
-    border-top: 2px solid #e2e8f0;
   }
 
   /* New service and car container */
@@ -395,31 +500,28 @@
     font-size: 0.85rem;
   }
 
-  .new-service-helper,
-  .new-car-helper {
-    margin-top: 8px;
-    color: #6b7280;
-    font-size: 0.78rem;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .new-service-helper i,
-  .new-car-helper i {
-    font-size: 0.85rem;
-    color: #4f8cff;
-  }
-
   /* Responsive adjustments */
   @media (max-width: 576px) {
-
-    .service-select-enhanced,
-    .car-select-enhanced {
-      font-size: 0.85rem;
-      padding: 0.5rem 0.8rem;
+    .custom-dropdown-display {
       height: 42px;
+      padding: 0.5rem 0.8rem;
       padding-right: 2rem;
+      font-size: 0.85rem;
+    }
+
+    .custom-dropdown-display .dropdown-placeholder {
+      font-size: 0.85rem;
+    }
+
+    .dropdown-overlay-container .dropdown-options-overlay .dropdown-option {
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      min-height: 40px;
+    }
+
+    .dropdown-overlay-container .dropdown-options-overlay {
+      min-width: 220px;
+      max-height: 240px;
     }
 
     .service-select-container .delete-service-btn,
@@ -427,11 +529,6 @@
       height: 42px;
       padding: 0.3rem 0.5rem;
       font-size: 0.85rem;
-    }
-
-    .service-select-container .delete-service-btn i,
-    .car-select-container .delete-car-btn i {
-      font-size: 0.9rem;
     }
 
     .new-service-container,
@@ -471,14 +568,13 @@
       padding: 0.25rem 0.6rem;
       min-width: 50px;
     }
-
-    .new-service-helper,
-    .new-car-helper {
-      font-size: 0.7rem;
-    }
   }
 
   @media (max-width: 400px) {
+    .dropdown-overlay-container .dropdown-options-overlay {
+      min-width: 180px;
+      max-height: 210px;
+    }
 
     .new-service-container .input-group,
     .new-car-container .input-group {
@@ -520,7 +616,8 @@
     }
   }
 
-  /* Modal styling with animations */
+  /* ========== MODAL STYLES ========== */
+
   .modal-content {
     border: none;
     border-radius: 1rem;
@@ -535,17 +632,21 @@
     opacity: 1;
   }
 
-  /* Modal backdrop animation */
-  .modal-backdrop {
+  .modal-body {
+    padding: 1.5rem;
+    transform: translateY(10px);
     opacity: 0;
-    transition: opacity 0.3s ease;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s;
+    position: relative;
+    max-height: calc(90vh - 140px);
+    overflow-y: auto;
   }
 
-  .modal-backdrop.show {
-    opacity: 0.5;
+  .modal.show .modal-body {
+    transform: translateY(0);
+    opacity: 1;
   }
 
-  /* Modal content parts animation */
   .modal-header {
     background: linear-gradient(135deg, #f0f7fe 0%, #e3eef9 100%);
     border-radius: 1rem 1rem 0 0;
@@ -554,21 +655,10 @@
     transform: translateY(-10px);
     opacity: 0;
     transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s;
+    flex-shrink: 0;
   }
 
   .modal.show .modal-header {
-    transform: translateY(0);
-    opacity: 1;
-  }
-
-  .modal-body {
-    padding: 1.5rem;
-    transform: translateY(10px);
-    opacity: 0;
-    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s;
-  }
-
-  .modal.show .modal-body {
     transform: translateY(0);
     opacity: 1;
   }
@@ -579,11 +669,22 @@
     transform: translateY(10px);
     opacity: 0;
     transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s;
+    flex-shrink: 0;
   }
 
   .modal.show .modal-footer {
     transform: translateY(0);
     opacity: 1;
+  }
+
+  /* Modal backdrop animation */
+  .modal-backdrop {
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+
+  .modal-backdrop.show {
+    opacity: 0.5;
   }
 
   /* Form fields staggered animation */
@@ -643,6 +744,7 @@
   @media (max-width: 576px) {
     .modal-body {
       padding: 1rem;
+      max-height: calc(90vh - 120px);
     }
 
     .modal-header {
@@ -660,6 +762,10 @@
     .form-control,
     .form-select {
       font-size: 0.85rem;
+    }
+
+    .modal-dialog {
+      margin: 0.5rem;
     }
   }
 

@@ -114,17 +114,29 @@ require base_path('views/user/transactions/styles.php');
                 </label>
                 <div class="service-input-wrapper">
                   <div class="service-select-container">
-                    <select class="form-select service-select-enhanced" id="service" name="service" required>
-                      <option value="">Select or add service...</option>
-                      <?php if (isset($services) && !empty($services)): ?>
-                        <?php foreach ($services as $service): ?>
-                          <option value="<?= htmlspecialchars($service['name']) ?>" data-service-id="<?= $service['id'] ?>">
-                            <?= htmlspecialchars($service['name']) ?>
-                          </option>
-                        <?php endforeach; ?>
-                      <?php endif; ?>
-                      <option value="__add_new__" class="add-new-option">➕ Add new service...</option>
-                    </select>
+                    <!-- Custom Dropdown -->
+                    <div class="custom-dropdown-wrapper" id="serviceDropdown">
+                      <div class="custom-dropdown-display" id="serviceDisplay">
+                        <span class="dropdown-placeholder">Select or add service...</span>
+                        <i class="bi bi-chevron-down dropdown-arrow"></i>
+                      </div>
+                      <!-- HIDDEN CONTAINER - only used for storing options data, NOT displayed -->
+                      <div id="serviceOptions" style="display: none !important;">
+                        <div class="dropdown-options-scroll">
+                          <?php if (isset($services) && !empty($services)): ?>
+                            <?php foreach ($services as $service): ?>
+                              <div class="dropdown-option" data-value="<?= htmlspecialchars($service['name']) ?>" data-service-id="<?= $service['id'] ?>">
+                                <?= htmlspecialchars($service['name']) ?>
+                              </div>
+                            <?php endforeach; ?>
+                          <?php endif; ?>
+                          <div class="dropdown-option add-new-option" data-value="__add_new__">
+                            ➕ Add new service...
+                          </div>
+                        </div>
+                      </div>
+                      <input type="hidden" id="service" name="service" value="">
+                    </div>
                     <button type="button" class="btn btn-outline-danger btn-sm delete-service-btn" id="deleteServiceBtn"
                       style="display: none; margin-left: 8px;" title="Delete selected service">
                       <i class="bi bi-trash"></i>
@@ -166,17 +178,29 @@ require base_path('views/user/transactions/styles.php');
                 <label for="car_model" class="form-label">Car Model <span class="text-danger">*</span></label>
                 <div class="car-input-wrapper">
                   <div class="car-select-container">
-                    <select class="form-select car-select-enhanced" id="car_model" name="car_model" required>
-                      <option value="">Select or add car model...</option>
-                      <?php if (isset($carModels) && !empty($carModels)): ?>
-                        <?php foreach ($carModels as $carModel): ?>
-                          <option value="<?= htmlspecialchars($carModel['name']) ?>" data-car-id="<?= $carModel['id'] ?>">
-                            <?= htmlspecialchars($carModel['name']) ?>
-                          </option>
-                        <?php endforeach; ?>
-                      <?php endif; ?>
-                      <option value="__add_new__" class="add-new-option">➕ Add new car model...</option>
-                    </select>
+                    <!-- Custom Dropdown -->
+                    <div class="custom-dropdown-wrapper" id="carDropdown">
+                      <div class="custom-dropdown-display" id="carDisplay">
+                        <span class="dropdown-placeholder">Select or add car model...</span>
+                        <i class="bi bi-chevron-down dropdown-arrow"></i>
+                      </div>
+                      <!-- HIDDEN CONTAINER - only used for storing options data, NOT displayed -->
+                      <div id="carOptions" style="display: none !important;">
+                        <div class="dropdown-options-scroll">
+                          <?php if (isset($carModels) && !empty($carModels)): ?>
+                            <?php foreach ($carModels as $carModel): ?>
+                              <div class="dropdown-option" data-value="<?= htmlspecialchars($carModel['name']) ?>" data-car-id="<?= $carModel['id'] ?>">
+                                <?= htmlspecialchars($carModel['name']) ?>
+                              </div>
+                            <?php endforeach; ?>
+                          <?php endif; ?>
+                          <div class="dropdown-option add-new-option" data-value="__add_new__">
+                            ➕ Add new car model...
+                          </div>
+                        </div>
+                      </div>
+                      <input type="hidden" id="car_model" name="car_model" value="">
+                    </div>
                     <button type="button" class="btn btn-outline-danger btn-sm delete-car-btn" id="deleteCarBtn"
                       style="display: none; margin-left: 8px;" title="Delete selected car model">
                       <i class="bi bi-trash"></i>
