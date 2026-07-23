@@ -25,6 +25,7 @@ $router->post('/car-models/delete', '/car-models/delete.php')->only('auth');
 
 // Analytics route (placeholder)
 $router->get('/analytics', '/analytics/index.php')->only('auth');
+$router->get('/analytics/chart-data', '/analytics/chart-data.php')->only('auth');
 
 // $router->get('/register', '/registration/create.php')->only('guest');
 $router->post('/register', '/registration/store.php')->only('guest');
