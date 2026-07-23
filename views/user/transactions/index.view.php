@@ -16,6 +16,9 @@ require base_path('views/user/transactions/styles.php');
         <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
           <h4 class="text-secondary mb-0">Transaction Management</h4>
           <div class="d-flex gap-2">
+            <button class="btn btn-outline-success" id="exportBtn">
+              <i class="bi bi-download me-1"></i> Export
+            </button>
             <button class="btn btn-outline-secondary" id="filterBtn">
               <i class="bi bi-funnel me-1"></i> Filter
             </button>
@@ -335,6 +338,66 @@ require base_path('views/user/transactions/styles.php');
           </button>
           <button type="button" class="btn btn-primary" id="applyFiltersBtn">
             <i class="bi bi-check me-1"></i> Apply Filters
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Modal -->
+  <div class="modal fade" id="exportModal" tabindex="-1" aria-labelledby="exportModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header" style="background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%); border-bottom: 1px solid rgba(34, 197, 94, 0.15);">
+          <h5 class="modal-title" id="exportModalLabel">
+            <i class="bi bi-download me-2"></i> Export Transactions
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="text-center mb-4">
+            <div style="font-size: 3rem; color: #22c55e;">
+              <i class="bi bi-file-earmark-spreadsheet"></i>
+            </div>
+            <p class="text-muted mt-2">Choose the export format for your transactions data.</p>
+          </div>
+          <div class="row g-3">
+            <div class="col-6">
+              <div class="export-option-card" data-format="excel">
+                <div class="text-center p-3">
+                  <div style="font-size: 2.5rem; color: #217346;">
+                    <i class="bi bi-file-earmark-excel"></i>
+                  </div>
+                  <h6 class="mt-2 mb-0">Excel</h6>
+                  <small class="text-muted">.xlsx format</small>
+                </div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="export-option-card" data-format="pdf">
+                <div class="text-center p-3">
+                  <div style="font-size: 2.5rem; color: #dc3545;">
+                    <i class="bi bi-file-earmark-pdf"></i>
+                  </div>
+                  <h6 class="mt-2 mb-0">PDF</h6>
+                  <small class="text-muted">.pdf format</small>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="mt-3">
+            <div class="alert alert-info" role="alert">
+              <i class="bi bi-info-circle me-2"></i>
+              Exporting <span id="exportCount">all</span> transactions (excluding Actions column).
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer" style="border-top: 1px solid rgba(34, 197, 94, 0.1);">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+            <i class="bi bi-x me-1"></i> Cancel
+          </button>
+          <button type="button" class="btn btn-success" id="confirmExportBtn" disabled>
+            <i class="bi bi-download me-1"></i> Export
           </button>
         </div>
       </div>

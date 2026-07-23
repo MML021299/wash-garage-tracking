@@ -1010,4 +1010,81 @@
       flex: 2;
     }
   }
+
+  /* ========== EXPORT OPTION CARDS ========== */
+  .export-option-card {
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    background: #fff;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .export-option-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+    border-color: #22c55e;
+  }
+
+  .export-option-card.selected {
+    border-color: #22c55e;
+    background: #f0fdf4;
+    box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.15);
+  }
+
+  .export-option-card.selected::after {
+    content: '✓';
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    color: #22c55e;
+    font-size: 1.2rem;
+    font-weight: bold;
+  }
+
+  .export-option-card .bi {
+    transition: transform 0.3s ease;
+  }
+
+  .export-option-card:hover .bi {
+    transform: scale(1.1);
+  }
+
+  /* Export button hover effect */
+  #exportBtn {
+    transition: all 0.3s ease;
+  }
+
+  #exportBtn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(34, 197, 94, 0.2);
+  }
+
+  #exportBtn:active {
+    transform: translateY(0);
+  }
+
+  /* Responsive adjustments for export modal */
+  @media (max-width: 576px) {
+    .export-option-card .bi {
+      font-size: 2rem !important;
+    }
+
+    .export-option-card h6 {
+      font-size: 0.9rem;
+    }
+
+    .export-option-card small {
+      font-size: 0.75rem;
+    }
+  }
+
+  /* Mobile responsive export button */
+  @media (max-width: 576px) {
+    #exportBtn {
+      flex: 1;
+    }
+  }
 </style>

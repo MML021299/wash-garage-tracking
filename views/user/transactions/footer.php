@@ -66,6 +66,554 @@
     const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
     let pendingDeleteId = null;
 
+    // ========== EXPORT FUNCTIONALITY ==========
+    const exportBtn = document.getElementById('exportBtn');
+    const exportModalElement = document.getElementById('exportModal');
+    const exportModal = new bootstrap.Modal(exportModalElement, {
+      backdrop: 'static',
+      keyboard: true,
+      focus: true
+    });
+    const confirmExportBtn = document.getElementById('confirmExportBtn');
+    const exportCount = document.getElementById('exportCount');
+    let selectedExportFormat = null;
+
+    // Export option cards
+    const exportCards = document.querySelectorAll('.export-option-card');
+
+    // Get transaction count
+    function updateExportCount() {
+      const rows = tableBody.querySelectorAll('tr');
+      const hasEmptyMessage = rows.length === 1 && rows[0].querySelector('td[colspan="11"]');
+      const actualCount = hasEmptyMessage ? 0 : rows.length;
+      exportCount.textContent = actualCount > 0 ? `${actualCount} ` : '0 ';
+      return actualCount;
+    }
+
+    // Open export modal
+    exportBtn.addEventListener('click', function() {
+      selectedExportFormat = null;
+      confirmExportBtn.disabled = true;
+      exportCards.forEach(card => card.classList.remove('selected'));
+      updateExportCount();
+      exportModal.show();
+    });
+
+    // Handle export option card selection
+    exportCards.forEach(card => {
+      card.addEventListener('click', function() {
+        exportCards.forEach(c => c.classList.remove('selected'));
+        this.classList.add('selected');
+        selectedExportFormat = this.dataset.format;
+        confirmExportBtn.disabled = false;
+      });
+    });
+
+    // Handle export confirmation
+    confirmExportBtn.addEventListener('click', function() {
+      if (!selectedExportFormat) {
+        showError('Please select an export format');
+        return;
+      }
+
+      // Get all transaction data from the table (excluding actions column)
+      const rows = tableBody.querySelectorAll('tr');
+      const hasEmptyMessage = rows.length === 1 && rows[0].querySelector('td[colspan="11"]');
+
+      if (hasEmptyMessage || rows.length === 0) {
+        showError('No transactions to export');
+        return;
+      }
+
+      // Collect data from table
+      const transactions = [];
+      rows.forEach(row => {
+        const cells = row.querySelectorAll('td');
+        // Skip if it's the empty message row
+        if (cells.length === 1 && cells[0].getAttribute('colspan')) {
+          return;
+        }
+        // Get all cells except the last one (Actions column)
+        const transactionData = {};
+        const headers = ['Service', 'Amount', 'Bay', 'Car Model', 'Date In', 'Time In', 'Date Completed', 'Time Completed', 'Status', 'Paid'];
+
+        for (let i = 0; i < cells.length - 1 && i < headers.length; i++) {
+          let cellContent = cells[i].textContent.trim();
+          // If it's the Amount column (index 1), remove ₱ symbol
+          if (i === 1) {
+            cellContent = cellContent.replace(/₱/g, '').trim();
+          }
+          // If it's Status or Paid columns (indices 8 and 9), get the text from badge
+          if (i === 8 || i === 9) {
+            const badge = cells[i].querySelector('.badge');
+            if (badge) {
+              cellContent = badge.textContent.trim();
+            }
+          }
+          transactionData[headers[i]] = cellContent;
+        }
+        if (Object.keys(transactionData).length > 0) {
+          transactions.push(transactionData);
+        }
+      });
+
+      if (transactions.length === 0) {
+        showError('No transactions to export');
+        return;
+      }
+
+      // Disable button and show loading state
+      confirmExportBtn.disabled = true;
+      const originalBtnHtml = confirmExportBtn.innerHTML;
+      confirmExportBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Generating...';
+
+      // Determine export type and call the appropriate function
+      setTimeout(() => {
+        try {
+          if (selectedExportFormat === 'excel') {
+            exportToExcel(transactions);
+          } else if (selectedExportFormat === 'pdf') {
+            exportToPDF(transactions);
+          }
+          exportModal.hide();
+          showSuccess(`Successfully exported ${transactions.length} transactions as ${selectedExportFormat.toUpperCase()}`);
+        } catch (error) {
+          console.error('Export error:', error);
+          showError('An error occurred during export. Please try again.');
+        } finally {
+          confirmExportBtn.disabled = false;
+          confirmExportBtn.innerHTML = originalBtnHtml;
+        }
+      }, 500);
+    });
+
+    // Export to Excel using SheetJS (xlsx)
+    function exportToExcel(data) {
+      // Include SheetJS library dynamically
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+      script.onload = function() {
+        generateExcelFile(data);
+      };
+      script.onerror = function() {
+        // Fallback to CSV if SheetJS fails to load
+        exportToCSV(data);
+      };
+      document.head.appendChild(script);
+    }
+
+    function generateExcelFile(data) {
+      try {
+        // Check if XLSX is available
+        if (typeof XLSX === 'undefined') {
+          throw new Error('XLSX library not loaded');
+        }
+
+        // Get headers
+        const headers = ['Service', 'Amount', 'Bay', 'Car Model', 'Date In', 'Time In', 'Date Completed', 'Time Completed', 'Status', 'Paid'];
+
+        // Prepare data for Excel
+        const excelData = [headers];
+        data.forEach(item => {
+          excelData.push([
+            item['Service'] || '',
+            parseFloat(item['Amount'] || 0),
+            item['Bay'] || '',
+            item['Car Model'] || '',
+            item['Date In'] || '',
+            item['Time In'] || '',
+            item['Date Completed'] || '-',
+            item['Time Completed'] || '-',
+            item['Status'] || '',
+            item['Paid'] || ''
+          ]);
+        });
+
+        // Create workbook
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet(excelData);
+
+        // Set column widths
+        ws['!cols'] = [{
+            wch: 25
+          }, // Service
+          {
+            wch: 15
+          }, // Amount
+          {
+            wch: 12
+          }, // Bay
+          {
+            wch: 20
+          }, // Car Model
+          {
+            wch: 18
+          }, // Date In
+          {
+            wch: 15
+          }, // Time In
+          {
+            wch: 20
+          }, // Date Completed
+          {
+            wch: 18
+          }, // Time Completed
+          {
+            wch: 18
+          }, // Status
+          {
+            wch: 12
+          } // Paid
+        ];
+
+        // Style the header row
+        ws['!rows'] = [{
+          hpx: 25
+        }];
+
+        // Add to workbook
+        XLSX.utils.book_append_sheet(wb, ws, 'Transactions');
+
+        // Generate file and download
+        const timestamp = new Date().toISOString().slice(0, 10);
+        XLSX.writeFile(wb, `transactions_${timestamp}.xlsx`);
+      } catch (error) {
+        console.error('Excel generation error:', error);
+        // Fallback to CSV
+        exportToCSV(data);
+      }
+    }
+
+    // Fallback: Export to CSV
+    function exportToCSV(data) {
+      const headers = ['Service', 'Amount', 'Bay', 'Car Model', 'Date In', 'Time In', 'Date Completed', 'Time Completed', 'Status', 'Paid'];
+      let csvContent = headers.join(',') + '\n';
+
+      data.forEach(item => {
+        const row = [
+          `"${item['Service'] || ''}"`,
+          item['Amount'] || 0,
+          `"${item['Bay'] || ''}"`,
+          `"${item['Car Model'] || ''}"`,
+          `"${item['Date In'] || ''}"`,
+          `"${item['Time In'] || ''}"`,
+          `"${item['Date Completed'] || '-'}"`,
+          `"${item['Time Completed'] || '-'}"`,
+          `"${item['Status'] || ''}"`,
+          `"${item['Paid'] || ''}"`
+        ];
+        csvContent += row.join(',') + '\n';
+      });
+
+      const blob = new Blob(['\uFEFF' + csvContent], {
+        type: 'text/csv;charset=utf-8;'
+      });
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      link.setAttribute('href', url);
+      const timestamp = new Date().toISOString().slice(0, 10);
+      link.setAttribute('download', `transactions_${timestamp}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    // Export to PDF using jsPDF with proper formatting
+    function exportToPDF(data) {
+      // Include jsPDF and autoTable libraries dynamically
+      const script1 = document.createElement('script');
+      script1.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+      script1.onload = function() {
+        const script2 = document.createElement('script');
+        script2.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js';
+        script2.onload = function() {
+          generatePDFFile(data);
+        };
+        script2.onerror = function() {
+          // Fallback: Open print window
+          openPrintWindow(data);
+        };
+        document.head.appendChild(script2);
+      };
+      script1.onerror = function() {
+        // Fallback: Open print window
+        openPrintWindow(data);
+      };
+      document.head.appendChild(script1);
+    }
+
+    function generatePDFFile(data) {
+      try {
+        // Check if jsPDF is available
+        if (typeof window.jspdf === 'undefined') {
+          throw new Error('jsPDF library not loaded');
+        }
+
+        const {
+          jsPDF
+        } = window.jspdf;
+        const doc = new jsPDF('landscape', 'mm', 'a4');
+
+        // Add title
+        doc.setFontSize(16);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Transactions Report', 14, 15);
+
+        // Add date
+        doc.setFontSize(10);
+        doc.setFont('helvetica', 'normal');
+        doc.text(`Generated on: ${new Date().toLocaleString()}`, 14, 22);
+
+        // Prepare data for the table
+        const headers = ['Service', 'Amount (₱)', 'Bay', 'Car Model', 'Date In', 'Time In', 'Date Completed', 'Time Completed', 'Status', 'Paid'];
+
+        const rows = data.map(item => [
+          item['Service'] || '',
+          item['Amount'] || '0.00',
+          item['Bay'] || '',
+          item['Car Model'] || '',
+          item['Date In'] || '',
+          item['Time In'] || '',
+          item['Date Completed'] || '-',
+          item['Time Completed'] || '-',
+          item['Status'] || '',
+          item['Paid'] || ''
+        ]);
+
+        // Generate table
+        doc.autoTable({
+          head: [headers],
+          body: rows,
+          startY: 28,
+          styles: {
+            fontSize: 7,
+            cellPadding: 2,
+            overflow: 'linebreak',
+            halign: 'center'
+          },
+          headStyles: {
+            fillColor: [79, 140, 255],
+            textColor: [255, 255, 255],
+            fontSize: 8,
+            fontStyle: 'bold',
+            halign: 'center'
+          },
+          columnStyles: {
+            0: {
+              cellWidth: 28
+            }, // Service
+            1: {
+              cellWidth: 18
+            }, // Amount
+            2: {
+              cellWidth: 15
+            }, // Bay
+            3: {
+              cellWidth: 28
+            }, // Car Model
+            4: {
+              cellWidth: 22
+            }, // Date In
+            5: {
+              cellWidth: 18
+            }, // Time In
+            6: {
+              cellWidth: 25
+            }, // Date Completed
+            7: {
+              cellWidth: 18
+            }, // Time Completed
+            8: {
+              cellWidth: 18
+            }, // Status
+            9: {
+              cellWidth: 15
+            } // Paid
+          },
+          didParseCell: function(data) {
+            // Highlight status and paid columns
+            if (data.section === 'body') {
+              if (data.column.index === 8) { // Status column
+                const status = data.cell.raw;
+                if (status === 'Completed') {
+                  data.cell.styles.fillColor = [212, 237, 218];
+                  data.cell.styles.textColor = [21, 87, 36];
+                } else if (status === 'In Progress') {
+                  data.cell.styles.fillColor = [204, 229, 255];
+                  data.cell.styles.textColor = [0, 64, 133];
+                }
+              }
+              if (data.column.index === 9) { // Paid column
+                const paid = data.cell.raw;
+                if (paid === 'Yes') {
+                  data.cell.styles.fillColor = [212, 237, 218];
+                  data.cell.styles.textColor = [21, 87, 36];
+                } else if (paid === 'No') {
+                  data.cell.styles.fillColor = [248, 215, 218];
+                  data.cell.styles.textColor = [114, 28, 36];
+                }
+              }
+            }
+          }
+        });
+
+        // Add footer
+        const pageCount = doc.internal.getNumberOfPages();
+        for (let i = 1; i <= pageCount; i++) {
+          doc.setPage(i);
+          doc.setFontSize(8);
+          doc.setTextColor(100);
+          doc.text(`Total Transactions: ${data.length} | Exported from Transaction Management System`, 14, doc.internal.pageSize.height - 5);
+          doc.text(`Page ${i} of ${pageCount}`, doc.internal.pageSize.width - 30, doc.internal.pageSize.height - 5);
+        }
+
+        // Download PDF
+        const timestamp = new Date().toISOString().slice(0, 10);
+        doc.save(`transactions_${timestamp}.pdf`);
+      } catch (error) {
+        console.error('PDF generation error:', error);
+        // Fallback: Open print window
+        openPrintWindow(data);
+      }
+    }
+
+    // Fallback: Open print window (for PDF export when jsPDF fails)
+    function openPrintWindow(data) {
+      // Build HTML table for print
+      let tableHtml = `
+        <html>
+        <head>
+          <title>Transactions Export</title>
+          <style>
+            body { font-family: Arial, sans-serif; padding: 20px; }
+            h1 { color: #333; font-size: 20px; margin-bottom: 20px; }
+            table { 
+              width: 100%; 
+              border-collapse: collapse; 
+              font-size: 11px;
+            }
+            th { 
+              background: #4f8cff; 
+              color: white; 
+              padding: 8px 6px; 
+              text-align: left;
+              font-weight: 600;
+            }
+            td { 
+              padding: 6px; 
+              border-bottom: 1px solid #e2e8f0;
+              text-align: left;
+            }
+            tr:nth-child(even) { background: #f8f9fa; }
+            .status-badge {
+              display: inline-block;
+              padding: 2px 10px;
+              border-radius: 20px;
+              font-size: 10px;
+              font-weight: 500;
+            }
+            .status-in-progress { background: #cce5ff; color: #004085; }
+            .status-completed { background: #d4edda; color: #155724; }
+            .paid-yes { background: #d4edda; color: #155724; }
+            .paid-no { background: #f8d7da; color: #721c24; }
+            .footer { 
+              margin-top: 20px; 
+              color: #666; 
+              font-size: 10px;
+              text-align: center;
+              border-top: 1px solid #e2e8f0;
+              padding-top: 15px;
+            }
+            .amount { font-weight: 600; }
+            @media print {
+              body { padding: 10px; }
+              table { font-size: 10px; }
+            }
+          </style>
+        </head>
+        <body>
+          <h1>📊 Transactions Report</h1>
+          <p style="color: #666; margin-bottom: 15px;">Generated on: ${new Date().toLocaleString()}</p>
+          <table>
+            <thead>
+              <tr>
+                <th>Service</th>
+                <th>Amount (₱)</th>
+                <th>Bay</th>
+                <th>Car Model</th>
+                <th>Date In</th>
+                <th>Time In</th>
+                <th>Date Completed</th>
+                <th>Time Completed</th>
+                <th>Status</th>
+                <th>Paid</th>
+              </tr>
+            </thead>
+            <tbody>
+      `;
+
+      data.forEach(item => {
+        const statusClass = (item['Status'] || '').toLowerCase().replace(' ', '-');
+        const paidClass = (item['Paid'] || '').toLowerCase();
+        tableHtml += `
+          <tr>
+            <td>${item['Service'] || ''}</td>
+            <td class="amount">₱${item['Amount'] || '0.00'}</td>
+            <td>${item['Bay'] || ''}</td>
+            <td>${item['Car Model'] || ''}</td>
+            <td>${item['Date In'] || ''}</td>
+            <td>${item['Time In'] || ''}</td>
+            <td>${item['Date Completed'] || '-'}</td>
+            <td>${item['Time Completed'] || '-'}</td>
+            <td><span class="status-badge status-${statusClass}">${item['Status'] || ''}</span></td>
+            <td><span class="paid-badge paid-${paidClass}">${item['Paid'] || ''}</span></td>
+          </tr>
+        `;
+      });
+
+      tableHtml += `
+            </tbody>
+          </table>
+          <div class="footer">
+            Total Transactions: ${data.length} | Exported from Transaction Management System
+          </div>
+          <script>
+            window.onload = function() {
+              window.print();
+              setTimeout(function() {
+                window.close();
+              }, 2000);
+            };
+          <\/script>
+        </body>
+        </html>
+      `;
+
+      const printWindow = window.open('', '_blank', 'width=1024,height=768');
+      if (!printWindow) {
+        showError('Please allow popups for PDF export');
+        return;
+      }
+      printWindow.document.write(tableHtml);
+      printWindow.document.close();
+    }
+
+    // Reset export modal state when hidden
+    exportModalElement.addEventListener('hidden.bs.modal', function() {
+      selectedExportFormat = null;
+      confirmExportBtn.disabled = true;
+      exportCards.forEach(card => card.classList.remove('selected'));
+    });
+
+    // Keyboard shortcut for export (Ctrl+E)
+    document.addEventListener('keydown', function(e) {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'e') {
+        e.preventDefault();
+        exportBtn.click();
+      }
+    });
+
     // ========== FILTER FUNCTIONALITY ==========
 
     // Current filter values
