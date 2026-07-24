@@ -33,6 +33,275 @@
     const clearFiltersBtn = document.getElementById('clearFiltersBtn');
     const filterForm = document.getElementById('filterForm');
 
+    // ========== CURRENCY FORMATTING FOR AMOUNT FIELD ==========
+    const amountInput = document.getElementById('amount');
+
+    // Ensure the input is type="text" for selection support
+    amountInput.type = 'text';
+    amountInput.inputMode = 'decimal';
+    amountInput.autocomplete = 'off';
+
+    // Function to format number with commas and peso sign (without forcing decimals)
+    function formatCurrency(value, showDecimals = false) {
+      // Remove all non-digit characters except decimal point
+      let cleanValue = value.replace(/[^\d.]/g, '');
+
+      // Handle empty or invalid input
+      if (cleanValue === '' || cleanValue === '.') {
+        return '';
+      }
+
+      // Parse as float
+      let num = parseFloat(cleanValue);
+      if (isNaN(num)) {
+        return '';
+      }
+
+      // Split into integer and decimal parts
+      let parts = cleanValue.split('.');
+      let integerPart = parts[0];
+      let decimalPart = parts.length > 1 ? parts[1] : '';
+
+      // Limit decimal part to 2 digits
+      if (decimalPart.length > 2) {
+        decimalPart = decimalPart.substring(0, 2);
+      }
+
+      // Add commas to integer part
+      integerPart = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+      // Format with or without decimals based on user input
+      let formatted = `₱${integerPart}`;
+
+      // Show decimals only if user has typed a decimal point or explicitly wants to show them
+      if (showDecimals || cleanValue.includes('.')) {
+        // If decimal part exists, use it; otherwise show empty
+        if (decimalPart !== '') {
+          formatted += `.${decimalPart}`;
+        } else if (showDecimals) {
+          formatted += '.';
+        }
+      }
+
+      return formatted;
+    }
+
+    // Function to get clean number value
+    function getCleanNumber(value) {
+      return value.replace(/[₱,]/g, '').trim();
+    }
+
+    // Format amount on input with cursor position preservation
+    amountInput.addEventListener('input', function(e) {
+      // Store current cursor position
+      const cursorPos = this.selectionStart;
+      const oldLength = this.value.length;
+
+      // Get raw value without formatting
+      let rawValue = this.value.replace(/[₱,]/g, '').trim();
+
+      // Allow only digits and decimal point
+      rawValue = rawValue.replace(/[^\d.]/g, '');
+
+      // Prevent multiple decimal points
+      const decimalCount = (rawValue.match(/\./g) || []).length;
+      if (decimalCount > 1) {
+        // Keep only first decimal point
+        const firstDecimalIndex = rawValue.indexOf('.');
+        rawValue = rawValue.substring(0, firstDecimalIndex + 1) +
+          rawValue.substring(firstDecimalIndex + 1).replace(/\./g, '');
+      }
+
+      // Limit decimal places to 2 digits
+      if (rawValue.includes('.')) {
+        const parts = rawValue.split('.');
+        if (parts[1].length > 2) {
+          // Only keep first 2 decimal digits
+          rawValue = parts[0] + '.' + parts[1].substring(0, 2);
+          // Set cursor at the end to prevent further typing
+          setTimeout(() => {
+            try {
+              this.setSelectionRange(this.value.length, this.value.length);
+            } catch (e) {
+              this.selectionStart = this.selectionEnd = this.value.length;
+            }
+          }, 0);
+        }
+      }
+
+      // Handle decimal input - allow typing decimal point
+      if (rawValue === '.') {
+        this.value = '₱0.';
+        // Position cursor after the decimal
+        try {
+          this.setSelectionRange(this.value.length, this.value.length);
+        } catch (e) {
+          this.selectionStart = this.selectionEnd = this.value.length;
+        }
+        return;
+      }
+
+      // If empty, set to empty
+      if (rawValue === '' || rawValue === '0') {
+        this.value = '';
+        return;
+      }
+
+      // Parse as float for validation
+      let num = parseFloat(rawValue);
+      if (isNaN(num) || num < 0) {
+        return;
+      }
+
+      // Check if user has typed a decimal point
+      const hasDecimal = rawValue.includes('.');
+
+      // Format the value
+      let formatted = formatCurrency(rawValue, hasDecimal);
+      this.value = formatted;
+
+      // Calculate new cursor position
+      const newLength = this.value.length;
+      const lengthDiff = newLength - oldLength;
+      let newPos = cursorPos + lengthDiff;
+
+      // Adjust for peso sign and commas
+      if (newPos > 0 && this.value[newPos - 1] === ',') {
+        newPos--;
+      }
+      if (newPos > 0 && this.value[newPos - 1] === '₱') {
+        newPos--;
+      }
+
+      // Clamp cursor position
+      newPos = Math.max(0, Math.min(newPos, this.value.length));
+
+      // Set cursor position
+      try {
+        this.setSelectionRange(newPos, newPos);
+      } catch (e) {
+        this.selectionStart = this.selectionEnd = newPos;
+      }
+    });
+
+    // Handle blur - ensure proper formatting with 2 decimal places
+    amountInput.addEventListener('blur', function() {
+      const value = this.value.replace(/[₱,]/g, '').trim();
+      if (value === '' || value === '.' || value === '0') {
+        this.value = '';
+        return;
+      }
+      const num = parseFloat(value);
+      if (!isNaN(num) && num > 0) {
+        // On blur, format with 2 decimal places
+        let cleanValue = value;
+        if (!cleanValue.includes('.')) {
+          cleanValue += '.00';
+        } else {
+          const parts = cleanValue.split('.');
+          if (parts[1].length === 1) {
+            cleanValue += '0';
+          } else if (parts[1].length === 0) {
+            cleanValue += '00';
+          } else if (parts[1].length > 2) {
+            // Truncate to 2 decimal places
+            cleanValue = parts[0] + '.' + parts[1].substring(0, 2);
+          }
+        }
+        this.value = formatCurrency(cleanValue, true);
+      }
+    });
+
+    // Handle focus - select all text for easy editing
+    amountInput.addEventListener('focus', function() {
+      // When focusing, select all for easy editing
+      try {
+        this.select();
+      } catch (e) {
+        this.selectionStart = 0;
+        this.selectionEnd = this.value.length;
+      }
+    });
+
+    // Handle paste event to clean pasted content
+    amountInput.addEventListener('paste', function(e) {
+      e.preventDefault();
+      const pastedText = (e.clipboardData || window.clipboardData).getData('text');
+      // Remove any non-digit characters except decimal point
+      let cleanValue = pastedText.replace(/[^\d.]/g, '');
+      // Remove multiple decimal points
+      const parts = cleanValue.split('.');
+      if (parts.length > 2) {
+        cleanValue = parts[0] + '.' + parts.slice(1).join('');
+      }
+      // Limit decimal places to 2
+      if (cleanValue.includes('.')) {
+        const splitParts = cleanValue.split('.');
+        if (splitParts[1].length > 2) {
+          cleanValue = splitParts[0] + '.' + splitParts[1].substring(0, 2);
+        }
+      }
+      // Insert cleaned value
+      const start = this.selectionStart;
+      const end = this.selectionEnd;
+      const currentValue = this.value.replace(/[₱,]/g, '').trim();
+      const newValue = currentValue.substring(0, start) + cleanValue + currentValue.substring(end);
+      this.value = newValue;
+      this.dispatchEvent(new Event('input'));
+      // Set cursor after pasted content
+      const newPos = start + cleanValue.length;
+      try {
+        this.setSelectionRange(newPos, newPos);
+      } catch (e) {
+        this.selectionStart = this.selectionEnd = newPos;
+      }
+    });
+
+    // Handle keydown for special keys
+    amountInput.addEventListener('keydown', function(e) {
+      // Allow navigation keys
+      const allowedKeys = [
+        'Backspace', 'Delete', 'Tab', 'Escape', 'Enter',
+        'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
+        'Home', 'End', 'Insert'
+      ];
+
+      if (allowedKeys.includes(e.key)) {
+        return;
+      }
+
+      // Allow numbers, decimal point
+      if (!/^[\d.]$/.test(e.key) && e.key !== 'Decimal') {
+        e.preventDefault();
+      }
+
+      // Prevent typing more than 2 decimal places
+      if (e.key === '.' || e.key === 'Decimal') {
+        const value = this.value.replace(/[₱,]/g, '').trim();
+        if (value.includes('.')) {
+          e.preventDefault();
+          return;
+        }
+      }
+
+      // Check if we're already at 2 decimal places and prevent typing more digits
+      const value = this.value.replace(/[₱,]/g, '').trim();
+      if (value.includes('.')) {
+        const parts = value.split('.');
+        if (parts[1].length >= 2 && /^\d$/.test(e.key)) {
+          // Check if cursor is after the decimal point
+          const cursorPos = this.selectionStart;
+          const decimalIndex = this.value.indexOf('.');
+          // Convert cursor position to raw value position
+          const rawValueBeforeCursor = this.value.substring(0, cursorPos).replace(/[₱,]/g, '').length;
+          if (rawValueBeforeCursor > value.indexOf('.') + 1) {
+            e.preventDefault();
+            return;
+          }
+        }
+      }
+    });
+
     // ========== MULTI-SELECT SERVICE TAGS ==========
     const serviceTagsInput = document.getElementById('serviceTagsInput');
     const serviceTagsContainer = document.getElementById('serviceTagsContainer');
@@ -1687,7 +1956,7 @@
           let cellContent = cells[i].textContent.trim();
           // If it's the Amount column (index 1), remove ₱ symbol
           if (i === 1) {
-            cellContent = cellContent.replace(/₱/g, '').trim();
+            cellContent = cellContent.replace(/[₱,]/g, '').trim();
           }
           // If it's Status or Paid columns (indices 8 and 9), get the text from badge
           if (i === 8 || i === 9) {
@@ -2758,8 +3027,23 @@
       let amountValue = transaction.amount || '';
       amountValue = amountValue.replace(/[₱,]/g, '').trim();
       const amountFloat = parseFloat(amountValue);
-      if (!isNaN(amountFloat)) {
-        document.getElementById('amount').value = amountFloat;
+      if (!isNaN(amountFloat) && amountFloat > 0) {
+        // Format with proper currency formatting
+        const cleanValue = amountValue;
+        if (!cleanValue.includes('.')) {
+          document.getElementById('amount').value = formatCurrency(cleanValue + '.00', true);
+        } else {
+          const parts = cleanValue.split('.');
+          let decimalPart = parts[1] || '';
+          if (decimalPart.length === 1) {
+            decimalPart += '0';
+          } else if (decimalPart.length === 0) {
+            decimalPart = '00';
+          } else if (decimalPart.length > 2) {
+            decimalPart = decimalPart.substring(0, 2);
+          }
+          document.getElementById('amount').value = formatCurrency(parts[0] + '.' + decimalPart, true);
+        }
       } else {
         document.getElementById('amount').value = '';
       }
@@ -2838,6 +3122,14 @@
       const formData = new FormData(form);
       formData.set('services', JSON.stringify(serviceNames));
       formData.set('car_model', carValue);
+
+      // Get amount value - parse the formatted value to clean number
+      const amountField = document.getElementById('amount');
+      let amountValue = amountField.value.replace(/[₱,]/g, '').trim();
+      if (amountValue === '' || amountValue === '.') {
+        amountValue = '0';
+      }
+      formData.set('amount', amountValue);
 
       const data = Object.fromEntries(formData);
 
