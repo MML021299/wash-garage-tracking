@@ -29,6 +29,7 @@ $transactions = $db->query('
 $processedTransactions = array_map(function ($transaction) {
   return [
     'id' => $transaction['id'],
+    'service_code' => $transaction['service_code'] ?? '-',
     'services' => $transaction['service_names'] ? explode(', ', $transaction['service_names']) : [],
     'service_names_display' => $transaction['service_names'] ?: '-',
     'amount' => number_format($transaction['amount'], 2),

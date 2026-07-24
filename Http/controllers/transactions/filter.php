@@ -45,6 +45,12 @@ try {
     $params['service'] = '%' . $_GET['service'] . '%';
   }
 
+  // Service code filter - exact match or partial
+  if (!empty($_GET['service_code'])) {
+    $sql .= ' AND t.service_code ILIKE :service_code';
+    $params['service_code'] = '%' . $_GET['service_code'] . '%';
+  }
+
   // Amount range
   if (isset($_GET['amount_min']) && $_GET['amount_min'] !== '' && is_numeric($_GET['amount_min'])) {
     $sql .= ' AND t.amount >= :amount_min';
@@ -92,6 +98,7 @@ try {
     $services = $transaction['service_names'] ? explode(', ', $transaction['service_names']) : [];
     return [
       'id' => $transaction['id'],
+      'service_code' => $transaction['service_code'] ?? '-',
       'services' => $services,
       'service_names_display' => $transaction['service_names'] ?: '-',
       'amount' => number_format($transaction['amount'], 2),

@@ -514,15 +514,22 @@
   }
 
   /* Ensure the services column doesn't break the table */
-  .transactions-table td:first-child {
+  .transactions-table td:nth-child(2) {
     min-width: 120px;
     max-width: 200px;
     width: 15%;
   }
 
+  /* Service Code column styling */
+  .transactions-table td:first-child {
+    min-width: 110px;
+    max-width: 150px;
+    width: 10%;
+  }
+
   /* Responsive adjustments for services column */
   @media (max-width: 992px) {
-    .transactions-table td:first-child {
+    .transactions-table td:nth-child(2) {
       min-width: 100px;
       max-width: 150px;
       width: 12%;
@@ -532,10 +539,16 @@
       font-size: 0.65rem;
       padding: 1px 8px;
     }
+
+    .transactions-table td:first-child {
+      min-width: 90px;
+      max-width: 120px;
+      width: 8%;
+    }
   }
 
   @media (max-width: 768px) {
-    .transactions-table td:first-child {
+    .transactions-table td:nth-child(2) {
       min-width: 80px;
       max-width: 120px;
       width: 10%;
@@ -548,6 +561,12 @@
     .transactions-table .service-tags-container .service-tag {
       font-size: 0.6rem;
       padding: 1px 6px;
+    }
+
+    .transactions-table td:first-child {
+      min-width: 70px;
+      max-width: 100px;
+      width: 7%;
     }
 
     /* Responsive for service tags wrapper */
@@ -564,7 +583,7 @@
   }
 
   @media (max-width: 576px) {
-    .transactions-table td:first-child {
+    .transactions-table td:nth-child(2) {
       min-width: 60px;
       max-width: 90px;
       width: 8%;
@@ -573,6 +592,12 @@
     .transactions-table .service-tags-container .service-tag {
       font-size: 0.55rem;
       padding: 1px 4px;
+    }
+
+    .transactions-table td:first-child {
+      min-width: 55px;
+      max-width: 80px;
+      width: 6%;
     }
 
     .service-tags-wrapper {
@@ -643,6 +668,12 @@
     .transactions-table .service-tags-container .service-tag {
       font-size: 0.5rem;
       padding: 1px 3px;
+    }
+
+    .transactions-table td:first-child {
+      min-width: 45px;
+      max-width: 65px;
+      width: 5%;
     }
   }
 
@@ -1653,6 +1684,38 @@
   @media (max-width: 576px) {
     #exportBtn {
       flex: 1;
+    }
+  }
+
+  /* ========== SERVICE CODE BADGE STYLES ========== */
+  .service-code-badge {
+    display: inline-block;
+    font-family: 'Courier New', monospace;
+    font-weight: 700;
+    font-size: 0.75rem;
+    padding: 4px 10px;
+    background: linear-gradient(135deg, #f0f4ff 0%, #e8edf5 100%);
+    color: #1a2a4a;
+    border-radius: 6px;
+    border: 1px solid rgba(79, 140, 255, 0.2);
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+
+  /* Responsive adjustments for service code */
+  @media (max-width: 768px) {
+    .service-code-badge {
+      font-size: 0.65rem;
+      padding: 3px 8px;
+      letter-spacing: 0.3px;
+    }
+  }
+
+  @media (max-width: 576px) {
+    .service-code-badge {
+      font-size: 0.6rem;
+      padding: 2px 6px;
+      letter-spacing: 0.2px;
     }
   }
 </style>

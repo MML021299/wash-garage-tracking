@@ -99,6 +99,9 @@ try {
     $timeCompleted = !empty($_POST['time_completed']) ? $_POST['time_completed'] : date('H:i:s');
   }
 
+  // Generate unique service code
+  $serviceCode = generateUniqueServiceCode($db);
+
   // Use the first service ID as the main service_id for backward compatibility
   $mainServiceId = $serviceIds[0];
 
@@ -112,12 +115,13 @@ try {
     'time_completed' => $timeCompleted,
     'date_completed' => $dateCompleted,
     'status' => $_POST['status'],
-    'paid' => $_POST['paid']
+    'paid' => $_POST['paid'],
+    'service_code' => $serviceCode
   ];
 
   // Insert into database
-  $sql = "INSERT INTO transactions (service_id, car_model_id, amount, bay, date, time_in, time_completed, date_completed, status, paid) 
-            VALUES (:service_id, :car_model_id, :amount, :bay, :date, :time_in, :time_completed, :date_completed, :status, :paid)";
+  $sql = "INSERT INTO transactions (service_id, car_model_id, amount, bay, date, time_in, time_completed, date_completed, status, paid, service_code) 
+            VALUES (:service_id, :car_model_id, :amount, :bay, :date, :time_in, :time_completed, :date_completed, :status, :paid, :service_code)";
 
   $db->query($sql, $data);
 
@@ -155,6 +159,7 @@ try {
   // Format the transaction data for response
   $formattedTransaction = [
     'id' => $transaction['id'],
+    'service_code' => $transaction['service_code'] ?? '-',
     'services' => $serviceNamesArray,
     'service_names_display' => $serviceNamesDisplay,
     'service_ids' => $serviceIds,
@@ -188,4 +193,46 @@ try {
     'success' => false,
     'message' => $e->getMessage()
   ]);
+}
+
+/**
+ * Generate a unique service code in format XXXX-XXXX
+ * 
+ * @param Database $db Database connection
+ * @return string Unique service code
+ * @throws Exception If unable to generate unique code after multiple attempts
+ */
+function generateUniqueServiceCode($db)
+{
+  $maxAttempts = 100;
+  $attempts = 0;
+
+  while ($attempts < $maxAttempts) {
+    $attempts++;
+
+    // Generate 4 random uppercase letters
+    $letters = '';
+    for ($i = 0; $i < 4; $i++) {
+      $letters .= chr(rand(65, 90)); // A-Z
+    }
+
+    // Generate 4 random numbers
+    $numbers = '';
+    for ($i = 0; $i < 4; $i++) {
+      $numbers .= rand(0, 9);
+    }
+
+    $serviceCode = $letters . '-' . $numbers;
+
+    // Check if code already exists
+    $existing = $db->query('SELECT id FROM transactions WHERE service_code = :service_code', [
+      'service_code' => $serviceCode
+    ])->find();
+
+    if (!$existing) {
+      return $serviceCode;
+    }
+  }
+
+  throw new Exception('Unable to generate a unique service code after ' . $maxAttempts . ' attempts');
 }

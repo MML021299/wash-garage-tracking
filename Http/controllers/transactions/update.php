@@ -46,7 +46,7 @@ try {
   }
 
   // Check if transaction exists
-  $existing = $db->query('SELECT id FROM transactions WHERE id = :id', ['id' => $id])->find();
+  $existing = $db->query('SELECT id, service_code FROM transactions WHERE id = :id', ['id' => $id])->find();
   if (!$existing) {
     throw new Exception('Transaction not found');
   }
@@ -179,6 +179,7 @@ try {
   // Format the transaction data for response
   $formattedTransaction = [
     'id' => $transaction['id'],
+    'service_code' => $transaction['service_code'] ?? '-',
     'services' => $serviceNamesArray,
     'service_names_display' => $serviceNamesDisplay,
     'service_ids' => $serviceIds,

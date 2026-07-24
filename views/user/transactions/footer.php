@@ -1941,7 +1941,7 @@
     // Get transaction count
     function updateExportCount() {
       const rows = tableBody.querySelectorAll('tr');
-      const hasEmptyMessage = rows.length === 1 && rows[0].querySelector('td[colspan="11"]');
+      const hasEmptyMessage = rows.length === 1 && rows[0].querySelector('td[colspan="12"]');
       const actualCount = hasEmptyMessage ? 0 : rows.length;
       exportCount.textContent = actualCount > 0 ? `${actualCount} ` : '0 ';
       return actualCount;
@@ -1975,7 +1975,7 @@
 
       // Get all transaction data from the table (excluding actions column)
       const rows = tableBody.querySelectorAll('tr');
-      const hasEmptyMessage = rows.length === 1 && rows[0].querySelector('td[colspan="11"]');
+      const hasEmptyMessage = rows.length === 1 && rows[0].querySelector('td[colspan="12"]');
 
       if (hasEmptyMessage || rows.length === 0) {
         showError('No transactions to export');
@@ -1992,16 +1992,16 @@
         }
         // Get all cells except the last one (Actions column)
         const transactionData = {};
-        const headers = ['Services', 'Amount', 'Bay', 'Car Model', 'Date In', 'Time In', 'Date Completed', 'Time Completed', 'Status', 'Paid'];
+        const headers = ['Service Code', 'Services', 'Amount', 'Bay', 'Car Model', 'Date In', 'Time In', 'Date Completed', 'Time Completed', 'Status', 'Paid'];
 
         for (let i = 0; i < cells.length - 1 && i < headers.length; i++) {
           let cellContent = cells[i].textContent.trim();
-          // If it's the Amount column (index 1), remove ₱ symbol
-          if (i === 1) {
+          // If it's the Amount column (index 2), remove ₱ symbol
+          if (i === 2) {
             cellContent = cellContent.replace(/[₱,]/g, '').trim();
           }
-          // If it's Status or Paid columns (indices 8 and 9), get the text from badge
-          if (i === 8 || i === 9) {
+          // If it's Status or Paid columns (indices 9 and 10), get the text from badge
+          if (i === 9 || i === 10) {
             const badge = cells[i].querySelector('.badge');
             if (badge) {
               cellContent = badge.textContent.trim();
@@ -2066,10 +2066,11 @@
           throw new Error('XLSX library not loaded');
         }
 
-        const headers = ['Services', 'Amount', 'Bay', 'Car Model', 'Date In', 'Time In', 'Date Completed', 'Time Completed', 'Status', 'Paid'];
+        const headers = ['Service Code', 'Services', 'Amount', 'Bay', 'Car Model', 'Date In', 'Time In', 'Date Completed', 'Time Completed', 'Status', 'Paid'];
         const excelData = [headers];
         data.forEach(item => {
           excelData.push([
+            item['Service Code'] || '-',
             item['Services'] || '',
             parseFloat(item['Amount'] || 0),
             item['Bay'] || '',
@@ -2089,26 +2090,39 @@
 
         // Set column widths
         ws['!cols'] = [{
-          wch: 35
-        }, {
-          wch: 15
-        }, {
-          wch: 12
-        }, {
-          wch: 20
-        }, {
-          wch: 18
-        }, {
-          wch: 15
-        }, {
-          wch: 20
-        }, {
-          wch: 18
-        }, {
-          wch: 18
-        }, {
-          wch: 12
-        }];
+            wch: 18
+          }, // Service Code
+          {
+            wch: 35
+          }, // Services
+          {
+            wch: 15
+          }, // Amount
+          {
+            wch: 12
+          }, // Bay
+          {
+            wch: 20
+          }, // Car Model
+          {
+            wch: 18
+          }, // Date In
+          {
+            wch: 15
+          }, // Time In
+          {
+            wch: 20
+          }, // Date Completed
+          {
+            wch: 18
+          }, // Time Completed
+          {
+            wch: 18
+          }, // Status
+          {
+            wch: 12
+          } // Paid
+        ];
         // Add to workbook
         XLSX.utils.book_append_sheet(wb, ws, 'Transactions');
 
@@ -2124,11 +2138,12 @@
 
     // Fallback: Export to CSV
     function exportToCSV(data) {
-      const headers = ['Services', 'Amount', 'Bay', 'Car Model', 'Date In', 'Time In', 'Date Completed', 'Time Completed', 'Status', 'Paid'];
+      const headers = ['Service Code', 'Services', 'Amount', 'Bay', 'Car Model', 'Date In', 'Time In', 'Date Completed', 'Time Completed', 'Status', 'Paid'];
       let csvContent = headers.join(',') + '\n';
 
       data.forEach(item => {
         const row = [
+          `"${item['Service Code'] || '-'}"`,
           `"${item['Services'] || ''}"`,
           item['Amount'] || 0,
           `"${item['Bay'] || ''}"`,
@@ -2204,9 +2219,10 @@
         doc.text(`Generated on: ${new Date().toLocaleString()}`, 14, 22);
 
         // Prepare data for the table
-        const headers = ['Services', 'Amount (₱)', 'Bay', 'Car Model', 'Date In', 'Time In', 'Date Completed', 'Time Completed', 'Status', 'Paid'];
+        const headers = ['Service Code', 'Services', 'Amount (₱)', 'Bay', 'Car Model', 'Date In', 'Time In', 'Date Completed', 'Time Completed', 'Status', 'Paid'];
 
         const rows = data.map(item => [
+          item['Service Code'] || '-',
           item['Services'] || '',
           item['Amount'] || '0.00',
           item['Bay'] || '',
@@ -2239,33 +2255,36 @@
           },
           columnStyles: {
             0: {
-              cellWidth: 35
-            }, // Service
+              cellWidth: 20
+            }, // Service Code
             1: {
+              cellWidth: 35
+            }, // Services
+            2: {
               cellWidth: 18
             }, // Amount
-            2: {
+            3: {
               cellWidth: 15
             }, // Bay
-            3: {
+            4: {
               cellWidth: 28
             }, // Car Model
-            4: {
+            5: {
               cellWidth: 22
             }, // Date In
-            5: {
+            6: {
               cellWidth: 18
             }, // Time In
-            6: {
+            7: {
               cellWidth: 25
             }, // Date Completed
-            7: {
-              cellWidth: 18
-            }, // Time Completed
             8: {
               cellWidth: 18
-            }, // Status
+            }, // Time Completed
             9: {
+              cellWidth: 18
+            }, // Status
+            10: {
               cellWidth: 15
             } // Paid
           }
@@ -2312,6 +2331,7 @@
             .paid-no { background: #f8d7da; color: #721c24; }
             .footer { margin-top: 20px; color: #666; font-size: 10px; text-align: center; border-top: 1px solid #e2e8f0; padding-top: 15px; }
             .amount { font-weight: 600; }
+            .service-code { font-family: 'Courier New', monospace; font-weight: bold; background: #f0f4ff; padding: 2px 8px; border-radius: 4px; }
             @media print { body { padding: 10px; } table { font-size: 10px; } }
           </style>
         </head>
@@ -2321,6 +2341,7 @@
           <table>
             <thead>
               <tr>
+                <th>Service Code</th>
                 <th>Services</th>
                 <th>Amount (₱)</th>
                 <th>Bay</th>
@@ -2341,6 +2362,7 @@
         const paidClass = (item['Paid'] || '').toLowerCase();
         tableHtml += `
           <tr>
+            <td><span class="service-code">${item['Service Code'] || '-'}</span></td>
             <td>${item['Services'] || ''}</td>
             <td class="amount">₱${item['Amount'] || '0.00'}</td>
             <td>${item['Bay'] || ''}</td>
@@ -2442,7 +2464,7 @@
         const loadingRow = document.createElement('tr');
         loadingRow.id = 'loadingRow';
         loadingRow.innerHTML = `
-          <td colspan="11" class="text-center py-4">
+          <td colspan="12" class="text-center py-4">
             <div class="spinner-border text-primary" role="status">
               <span class="visually-hidden">Loading...</span>
             </div>
@@ -2498,7 +2520,7 @@
     function sortTableRows() {
       const rows = Array.from(tableBody.querySelectorAll('tr'));
       // Filter out the empty message row if present
-      const dataRows = rows.filter(row => !row.querySelector('td[colspan="11"]'));
+      const dataRows = rows.filter(row => !row.querySelector('td[colspan="12"]'));
 
       if (dataRows.length === 0) return;
 
@@ -2531,7 +2553,7 @@
       if (!transactions || transactions.length === 0) {
         tableBody.innerHTML = `
           <tr>
-            <td colspan="11" class="text-center py-4 text-muted">
+            <td colspan="12" class="text-center py-4 text-muted">
               <i class="bi bi-inbox fs-1 d-block mb-2"></i>
               No transactions found matching the filters.
             </td>
@@ -2562,6 +2584,7 @@
         }
 
         row.innerHTML = `
+          <td class="text-center"><span class="service-code-badge">${escapeHtml(transaction.service_code || '-')}</span></td>
           <td class="text-center">${servicesHtml}</td>
           <td class="text-center">₱${escapeHtml(transaction.amount)}</td>
           <td class="text-center">${escapeHtml(transaction.bay)}</td>
@@ -2728,7 +2751,7 @@
     // ========== TABLE MANAGEMENT FUNCTIONS ==========
 
     function addTransactionRow(transaction) {
-      const emptyRow = tableBody.querySelector('tr td[colspan="11"]');
+      const emptyRow = tableBody.querySelector('tr td[colspan="12"]');
       if (emptyRow) {
         tableBody.innerHTML = '';
       }
@@ -2752,6 +2775,7 @@
       }
 
       row.innerHTML = `
+        <td class="text-center"><span class="service-code-badge">${escapeHtml(transaction.service_code || '-')}</span></td>
         <td class="text-center">${servicesHtml}</td>
         <td class="text-center">₱${escapeHtml(transaction.amount)}</td>
         <td class="text-center">${escapeHtml(transaction.bay)}</td>
@@ -2804,7 +2828,10 @@
       const existingRow = document.querySelector(`tr[data-id="${transaction.id}"]`);
       if (existingRow) {
         const cells = existingRow.querySelectorAll('td');
-        if (cells.length >= 10) {
+        if (cells.length >= 11) {
+          // Update service code
+          cells[0].innerHTML = `<span class="service-code-badge">${escapeHtml(transaction.service_code || '-')}</span>`;
+
           // Update services
           let servicesHtml = '<span class="text-muted">-</span>';
           if (transaction.services && transaction.services.length > 0) {
@@ -2814,16 +2841,16 @@
             });
             servicesHtml += '</div>';
           }
-          cells[0].innerHTML = servicesHtml;
-          cells[1].textContent = `₱${transaction.amount}`;
-          cells[2].textContent = transaction.bay;
-          cells[3].textContent = transaction.car_model;
-          cells[4].textContent = transaction.date_in;
-          cells[5].textContent = transaction.time_in;
-          cells[6].textContent = transaction.date_completed || '-';
-          cells[7].textContent = transaction.time_completed || '-';
-          cells[8].innerHTML = getStatusBadge(transaction.status);
-          cells[9].innerHTML = getPaidBadge(transaction.paid);
+          cells[1].innerHTML = servicesHtml;
+          cells[2].textContent = `₱${transaction.amount}`;
+          cells[3].textContent = transaction.bay;
+          cells[4].textContent = transaction.car_model;
+          cells[5].textContent = transaction.date_in;
+          cells[6].textContent = transaction.time_in;
+          cells[7].textContent = transaction.date_completed || '-';
+          cells[8].textContent = transaction.time_completed || '-';
+          cells[9].innerHTML = getStatusBadge(transaction.status);
+          cells[10].innerHTML = getPaidBadge(transaction.paid);
 
           // Update sorting data attributes
           existingRow.dataset.dateIn = transaction.date_in_raw || transaction.date_in;
@@ -2858,7 +2885,7 @@
           if (tableBody.querySelectorAll('tr').length === 0) {
             tableBody.innerHTML = `
               <tr>
-                <td colspan="11" class="text-center py-4 text-muted">
+                <td colspan="12" class="text-center py-4 text-muted">
                   <i class="bi bi-inbox fs-1 d-block mb-2"></i>
                   No transactions found. Click "Create Transaction" to add one.
                 </td>
@@ -2879,14 +2906,16 @@
       const row = document.querySelector(`tr[data-id="${id}"]`);
       if (row) {
         const cells = row.querySelectorAll('td');
-        const services = cells[0].textContent.trim() || 'No services';
-        const amount = cells[1].textContent.trim();
-        const carModel = cells[3].textContent.trim();
+        const serviceCode = cells[0].textContent.trim() || '-';
+        const services = cells[1].textContent.trim() || 'No services';
+        const amount = cells[2].textContent.trim();
+        const carModel = cells[4].textContent.trim();
 
         // Set modal message with details
         deleteModalMessage.textContent = `Are you sure you want to delete this transaction?`;
         deleteModalDetails.innerHTML = `
           <div class="mt-2">
+            <span class="badge bg-light text-dark me-1">Code: ${serviceCode}</span>
             <span class="badge bg-light text-dark me-1">Services: ${services}</span>
             <span class="badge bg-light text-dark me-1">Amount: ${amount}</span>
             <span class="badge bg-light text-dark">Car: ${carModel}</span>
@@ -3311,29 +3340,32 @@
         const row = document.querySelector(`tr[data-id="${id}"]`);
         if (row) {
           const cells = row.querySelectorAll('td');
+          // Service Code is at index 0, Services at index 1
+          const serviceCode = cells[0].textContent.trim() || '-';
+          const serviceCell = cells[1];
           let serviceNames = [];
-          const serviceCell = cells[0];
           const tagSpans = serviceCell.querySelectorAll('.service-tag');
           tagSpans.forEach(tag => {
             serviceNames.push(tag.textContent.trim());
           });
 
           // Get raw date/time from row data attributes if available
-          const dateInRaw = row.dataset.dateIn || cells[4].textContent.trim();
-          const timeInRaw = row.dataset.timeIn || cells[5].textContent.trim();
+          const dateInRaw = row.dataset.dateIn || cells[5].textContent.trim();
+          const timeInRaw = row.dataset.timeIn || cells[6].textContent.trim();
 
           const transaction = {
             id: id,
+            service_code: serviceCode,
             services: serviceNames,
-            amount: cells[1].textContent.trim(),
-            bay: cells[2].textContent.trim(),
-            car_model: cells[3].textContent.trim(),
+            amount: cells[2].textContent.trim(),
+            bay: cells[3].textContent.trim(),
+            car_model: cells[4].textContent.trim(),
             date_in: dateInRaw,
             time_in: timeInRaw,
-            date_completed: cells[6].textContent.trim(),
-            time_completed: cells[7].textContent.trim(),
-            status: cells[8].textContent.trim(),
-            paid: cells[9].textContent.trim()
+            date_completed: cells[7].textContent.trim(),
+            time_completed: cells[8].textContent.trim(),
+            status: cells[9].textContent.trim(),
+            paid: cells[10].textContent.trim()
           };
           populateForm(transaction);
           modalTitle.textContent = 'Edit Transaction';

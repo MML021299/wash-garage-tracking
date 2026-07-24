@@ -36,6 +36,7 @@ require base_path('views/user/transactions/styles.php');
           <table class="table table-hover transactions-table" id="transactionsTable">
             <thead>
               <tr>
+                <th class="text-center">Service Code</th>
                 <th class="text-center">Services</th>
                 <th class="text-center">Amount</th>
                 <th class="text-center">Bay</th>
@@ -52,7 +53,7 @@ require base_path('views/user/transactions/styles.php');
             <tbody>
               <?php if (empty($transactions)): ?>
                 <tr>
-                  <td colspan="11" class="text-center py-4 text-muted">
+                  <td colspan="12" class="text-center py-4 text-muted">
                     <i class="bi bi-inbox fs-1 d-block mb-2"></i>
                     No transactions found. Click "Create Transaction" to add one.
                   </td>
@@ -60,6 +61,9 @@ require base_path('views/user/transactions/styles.php');
               <?php else: ?>
                 <?php foreach ($transactions as $index => $transaction): ?>
                   <tr data-id="<?= $transaction['id'] ?>" data-service-ids='<?= json_encode($transaction['service_ids'] ?? []) ?>'>
+                    <td class="text-center">
+                      <span class="service-code-badge"><?= htmlspecialchars($transaction['service_code'] ?? '-') ?></span>
+                    </td>
                     <td class="text-center">
                       <?php if (!empty($transaction['services'])): ?>
                         <div class="service-tags-container">
@@ -265,6 +269,12 @@ require base_path('views/user/transactions/styles.php');
         <div class="modal-body">
           <form id="filterForm">
             <div class="row g-3">
+              <!-- Service Code -->
+              <div class="col-md-6">
+                <label for="filter_service_code" class="form-label">Service Code</label>
+                <input type="text" class="form-control" id="filter_service_code" name="service_code" placeholder="e.g. ABCD-1234">
+              </div>
+
               <!-- Bay -->
               <div class="col-md-6">
                 <label for="filter_bay" class="form-label">Bay</label>
