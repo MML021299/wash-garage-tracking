@@ -22,6 +22,7 @@
       justify-content: center;
       background: #d4e9ff;
       padding: 1rem;
+      position: relative;
     }
 
     .auth-card {
@@ -232,27 +233,185 @@
       display: block;
     }
 
-    .global-message {
-      padding: 0.6rem 1rem;
-      border-radius: 40px;
+    /* ========== SNACKBAR STYLES ========== */
+    .snackbar-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-width: 450px;
+      width: 100%;
+      pointer-events: none;
+    }
+
+    .snackbar {
+      pointer-events: auto;
+      padding: 16px 20px;
+      border-radius: 12px;
+      background: #ffffff;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15), 0 2px 8px rgba(0, 0, 0, 0.08);
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      transform: translateX(120%);
+      opacity: 0;
+      transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      border-left: 5px solid #0d6efd;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .snackbar.show {
+      transform: translateX(0);
+      opacity: 1;
+    }
+
+    .snackbar.hiding {
+      transform: translateX(120%);
+      opacity: 0;
+    }
+
+    /* Snackbar variants */
+    .snackbar-success {
+      border-left-color: #198754;
+    }
+
+    .snackbar-success .snackbar-icon {
+      color: #198754;
+    }
+
+    .snackbar-error {
+      border-left-color: #dc3545;
+    }
+
+    .snackbar-error .snackbar-icon {
+      color: #dc3545;
+    }
+
+    .snackbar-warning {
+      border-left-color: #ffc107;
+    }
+
+    .snackbar-warning .snackbar-icon {
+      color: #856404;
+    }
+
+    .snackbar-info {
+      border-left-color: #0dcaf0;
+    }
+
+    .snackbar-info .snackbar-icon {
+      color: #055160;
+    }
+
+    /* Snackbar icon */
+    .snackbar-icon {
+      flex-shrink: 0;
+      font-size: 1.5rem;
+      line-height: 1;
+      margin-top: 2px;
+    }
+
+    /* Snackbar content */
+    .snackbar-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .snackbar-title {
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: #1a1a1a;
+      margin-bottom: 2px;
+    }
+
+    .snackbar-message {
       font-size: 0.9rem;
-      margin-bottom: 1rem;
-      display: none;
-      text-align: center;
+      color: #4a4a4a;
+      line-height: 1.4;
+      word-wrap: break-word;
     }
 
-    .global-message.error {
-      background: #fde8e8;
-      color: #b00020;
-      border: 1px solid #f5c6c6;
-      display: block;
+    /* Snackbar close button */
+    .snackbar-close {
+      flex-shrink: 0;
+      background: none;
+      border: none;
+      color: #999;
+      font-size: 1.2rem;
+      cursor: pointer;
+      padding: 4px;
+      margin: -4px -4px -4px 0;
+      transition: color 0.2s ease;
+      line-height: 1;
     }
 
-    .global-message.success {
-      background: #e3f5e3;
-      color: #0f6b3a;
-      border: 1px solid #b8e0b8;
-      display: block;
+    .snackbar-close:hover {
+      color: #333;
+    }
+
+    /* Snackbar progress bar */
+    .snackbar-progress {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 3px;
+      background: rgba(13, 110, 253, 0.3);
+      width: 100%;
+    }
+
+    .snackbar-progress-bar {
+      height: 100%;
+      background: #0d6efd;
+      width: 100%;
+      transition: width 0.1s linear;
+    }
+
+    .snackbar-success .snackbar-progress-bar {
+      background: #198754;
+    }
+
+    .snackbar-error .snackbar-progress-bar {
+      background: #dc3545;
+    }
+
+    .snackbar-warning .snackbar-progress-bar {
+      background: #ffc107;
+    }
+
+    .snackbar-info .snackbar-progress-bar {
+      background: #0dcaf0;
+    }
+
+    /* Responsive snackbar */
+    @media (max-width: 576px) {
+      .snackbar-container {
+        top: 10px;
+        right: 10px;
+        left: 10px;
+        max-width: none;
+        width: auto;
+      }
+
+      .snackbar {
+        padding: 14px 16px;
+        font-size: 0.9rem;
+      }
+
+      .snackbar-icon {
+        font-size: 1.3rem;
+      }
+
+      .snackbar-title {
+        font-size: 0.9rem;
+      }
+
+      .snackbar-message {
+        font-size: 0.85rem;
+      }
     }
 
     @media (max-width: 480px) {
@@ -273,13 +432,14 @@
 </head>
 
 <body>
+  <!-- Snackbar Container -->
+  <div id="snackbarContainer" class="snackbar-container"></div>
+
   <div class="auth-card" role="main">
     <div class="brand">
       <h1><i class="fas fa-car-wash"></i> Wash Garage</h1>
       <span class="sub"><i class="fas fa-tools"></i> · Pro</span>
     </div>
-
-    <div id="globalMessage" class="global-message"></div>
 
     <form id="authForm" action="#" method="POST" novalidate>
       <!-- Login fields (always visible) -->
@@ -353,7 +513,6 @@
             <div id="confirmPasswordError" class="form-error"></div>
           </div>
         </div>
-        <div style="font-size:0.7rem; color:#1f6390; margin: 0.2rem 0 0.4rem 0.8rem;"><i class="fas fa-info-circle"></i> Passwords must match</div>
       </div>
 
       <button type="submit" class="action-btn" id="submitBtn">
@@ -370,6 +529,104 @@
 
   <script>
     (function() {
+      // ========== SNACKBAR SYSTEM ==========
+      function showSnackbar(message, type = 'info', title = '') {
+        const container = document.getElementById('snackbarContainer');
+        if (!container) return;
+
+        const icons = {
+          success: '✅',
+          error: '❌',
+          warning: '⚠️',
+          info: 'ℹ️'
+        };
+
+        const titles = {
+          success: 'Success',
+          error: 'Error',
+          warning: 'Warning',
+          info: 'Information'
+        };
+
+        const finalTitle = title || titles[type] || 'Notification';
+        const icon = icons[type] || 'ℹ️';
+
+        const snackbar = document.createElement('div');
+        snackbar.className = `snackbar snackbar-${type}`;
+        snackbar.innerHTML = `
+          <div class="snackbar-icon">${icon}</div>
+          <div class="snackbar-content">
+            <div class="snackbar-title">${finalTitle}</div>
+            <div class="snackbar-message">${message}</div>
+          </div>
+          <button class="snackbar-close" aria-label="Close notification">&times;</button>
+          <div class="snackbar-progress">
+            <div class="snackbar-progress-bar" style="width: 100%;"></div>
+          </div>
+        `;
+
+        container.appendChild(snackbar);
+
+        requestAnimationFrame(() => {
+          snackbar.classList.add('show');
+        });
+
+        const closeBtn = snackbar.querySelector('.snackbar-close');
+        closeBtn.addEventListener('click', function() {
+          removeSnackbar(snackbar);
+        });
+
+        let timeLeft = 5000;
+        const interval = 50;
+        const progressBar = snackbar.querySelector('.snackbar-progress-bar');
+        const progressInterval = setInterval(() => {
+          timeLeft -= interval;
+          if (timeLeft <= 0) {
+            clearInterval(progressInterval);
+            removeSnackbar(snackbar);
+          } else {
+            const percentage = (timeLeft / 5000) * 100;
+            progressBar.style.width = `${percentage}%`;
+          }
+        }, interval);
+
+        snackbar.dataset.interval = progressInterval;
+      }
+
+      function removeSnackbar(snackbar) {
+        if (!snackbar || snackbar.dataset.removing === 'true') return;
+        snackbar.dataset.removing = 'true';
+
+        if (snackbar.dataset.interval) {
+          clearInterval(parseInt(snackbar.dataset.interval));
+        }
+
+        snackbar.classList.remove('show');
+        snackbar.classList.add('hiding');
+
+        setTimeout(() => {
+          if (snackbar.parentNode) {
+            snackbar.parentNode.removeChild(snackbar);
+          }
+        }, 400);
+      }
+
+      function showSuccess(message, title = 'Success') {
+        showSnackbar(message, 'success', title);
+      }
+
+      function showError(message, title = 'Error') {
+        showSnackbar(message, 'error', title);
+      }
+
+      function showWarning(message, title = 'Warning') {
+        showSnackbar(message, 'warning', title);
+      }
+
+      function showInfo(message, title = 'Information') {
+        showSnackbar(message, 'info', title);
+      }
+
       // DOM refs
       const loginFields = document.getElementById('loginFields');
       const registerFields = document.getElementById('registerFields');
@@ -380,7 +637,6 @@
       const switchLabel = document.getElementById('switchLabel');
       const switchModeBtn = document.getElementById('switchModeBtn');
       const authForm = document.getElementById('authForm');
-      const globalMsg = document.getElementById('globalMessage');
 
       // input refs
       const username = document.getElementById('username');
@@ -405,8 +661,6 @@
           el.textContent = '';
           el.classList.remove('visible');
         });
-        globalMsg.textContent = '';
-        globalMsg.className = 'global-message';
       }
 
       function showFieldError(fieldId, message) {
@@ -415,11 +669,6 @@
           el.textContent = message;
           el.classList.add('visible');
         }
-      }
-
-      function showGlobalMessage(message, type) {
-        globalMsg.textContent = message;
-        globalMsg.className = 'global-message ' + type;
       }
 
       let currentMode = 'login';
@@ -555,7 +804,7 @@
             }
 
             const result = await performLogin(user, pass);
-            showGlobalMessage(result.message || 'Login successful!', 'success');
+            showSuccess(result.message || 'Login successful!');
 
             setTimeout(() => {
               window.location.href = "/home";
@@ -584,13 +833,15 @@
             };
 
             const result = await performRegister(payload);
-            showGlobalMessage(result.message || 'Registration successful!', 'success');
+
+            // Only show one snackbar for registration success
+            showSuccess('Registration successful! You can now login.');
+
             // switch to login after success
             setTimeout(() => {
               setMode('login');
               username.value = user;
               password.value = '';
-              showGlobalMessage('Registration successful! You can now login.', 'success');
             }, 1200);
           }
         } catch (err) {
@@ -608,12 +859,12 @@
               if (targetId) {
                 showFieldError(targetId, msg);
               } else {
-                showGlobalMessage(msg, 'error');
+                showError(msg);
               }
             }
-            showGlobalMessage(err.message || 'Please fix the errors.', 'error');
+            showError(err.message || 'Please fix the errors.');
           } else {
-            showGlobalMessage(err.message || 'An unexpected error occurred.', 'error');
+            showError(err.message || 'An unexpected error occurred.');
           }
         }
       });
