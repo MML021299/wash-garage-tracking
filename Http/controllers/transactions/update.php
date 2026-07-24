@@ -15,7 +15,7 @@ try {
   }
 
   // Validate required fields
-  $required = ['service', 'amount', 'bay', 'car_model', 'date_in', 'time_in', 'status', 'paid'];
+  $required = ['services', 'amount', 'bay', 'car_model', 'date_in', 'time_in', 'status', 'paid'];
   foreach ($required as $field) {
     if (empty($_POST[$field]) && $_POST[$field] !== '0') {
       throw new Exception("$field is required");
@@ -51,21 +51,34 @@ try {
     throw new Exception('Transaction not found');
   }
 
-  // Handle service - get or create
-  $serviceName = trim($_POST['service']);
-  if (empty($serviceName)) {
-    throw new Exception('Service name is required');
+  // Handle services - array of service names/ids
+  $serviceNames = json_decode($_POST['services'], true);
+  if (empty($serviceNames) || !is_array($serviceNames)) {
+    throw new Exception('At least one service is required');
   }
 
-  // Check if service already exists
-  $existingService = $db->query('SELECT id FROM services WHERE name = :name', ['name' => $serviceName])->find();
+  // Process each service - get or create
+  $serviceIds = [];
+  $newServices = [];
+  foreach ($serviceNames as $serviceName) {
+    $serviceName = trim($serviceName);
+    if (empty($serviceName)) continue;
 
-  if ($existingService) {
-    $serviceId = $existingService['id'];
-  } else {
-    // Create new service
-    $db->query('INSERT INTO services (name) VALUES (:name)', ['name' => $serviceName]);
-    $serviceId = $db->lastInsertId();
+    $existingService = $db->query('SELECT id, name FROM services WHERE name = :name', ['name' => $serviceName])->find();
+
+    if ($existingService) {
+      $serviceIds[] = $existingService['id'];
+    } else {
+      // Create new service
+      $db->query('INSERT INTO services (name) VALUES (:name)', ['name' => $serviceName]);
+      $serviceId = $db->lastInsertId();
+      $serviceIds[] = $serviceId;
+      $newServices[] = ['id' => $serviceId, 'name' => $serviceName];
+    }
+  }
+
+  if (empty($serviceIds)) {
+    throw new Exception('No valid services provided');
   }
 
   // Handle car model - get or create
@@ -93,9 +106,12 @@ try {
     $timeCompleted = !empty($_POST['time_completed']) ? $_POST['time_completed'] : date('H:i:s');
   }
 
+  // Use the first service ID as the main service_id for backward compatibility
+  $mainServiceId = $serviceIds[0];
+
   $data = [
     'id' => $id,
-    'service_id' => $serviceId,
+    'service_id' => $mainServiceId,
     'car_model_id' => $carModelId,
     'amount' => floatval($_POST['amount']),
     'bay' => $_POST['bay'],
@@ -124,20 +140,43 @@ try {
 
   $db->query($sql, $data);
 
+  // Delete existing service associations
+  $db->query('DELETE FROM transaction_services WHERE transaction_id = :transaction_id', ['transaction_id' => $id]);
+
+  // Insert new service associations
+  foreach ($serviceIds as $serviceId) {
+    $db->query(
+      'INSERT INTO transaction_services (transaction_id, service_id) VALUES (:transaction_id, :service_id)',
+      ['transaction_id' => $id, 'service_id' => $serviceId]
+    );
+  }
+
   // Fetch the updated transaction data
   $transaction = $db->query('
-        SELECT t.*, s.name as service_name, c.name as car_model_name
+        SELECT t.*, c.name as car_model_name
         FROM transactions t
-        JOIN services s ON t.service_id = s.id
         JOIN car_models c ON t.car_model_id = c.id
         WHERE t.id = :id
     ', ['id' => $id])->find();
 
+  // Fetch service names for the transaction
+  $transactionServices = $db->query('
+        SELECT s.name 
+        FROM transaction_services ts
+        JOIN services s ON ts.service_id = s.id
+        WHERE ts.transaction_id = :transaction_id
+        ORDER BY s.name
+    ', ['transaction_id' => $id])->get();
+
+  $serviceNamesArray = array_column($transactionServices, 'name');
+  $serviceNamesDisplay = implode(', ', $serviceNamesArray);
+
   // Format the transaction data for response
   $formattedTransaction = [
     'id' => $transaction['id'],
-    'service' => $transaction['service_name'],
-    'service_id' => $transaction['service_id'],
+    'services' => $serviceNamesArray,
+    'service_names_display' => $serviceNamesDisplay,
+    'service_ids' => $serviceIds,
     'amount' => number_format($transaction['amount'], 2),
     'bay' => $transaction['bay'],
     'car_model' => $transaction['car_model_name'],
@@ -151,23 +190,12 @@ try {
     'created_at' => $transaction['created_at'],
   ];
 
-  // Return the new service and car model in response for UI update
-  $newService = [
-    'id' => $serviceId,
-    'name' => $serviceName
-  ];
-
-  $newCarModel = [
-    'id' => $carModelId,
-    'name' => $carModelName
-  ];
-
   echo json_encode([
     'success' => true,
     'message' => 'Transaction updated successfully',
     'transaction' => $formattedTransaction,
-    'newService' => $newService,
-    'newCarModel' => $newCarModel
+    'newServices' => $newServices,
+    'newCarModel' => ['id' => $carModelId, 'name' => $carModelName]
   ]);
 } catch (Exception $e) {
   http_response_code(400);

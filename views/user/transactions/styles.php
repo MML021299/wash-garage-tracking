@@ -161,7 +161,234 @@
     }
   }
 
-  /* ========== CUSTOM DROPDOWN STYLES ========== */
+  /* ========== MULTI-SELECT SERVICE TAGS ========== */
+
+  .service-multi-select-wrapper {
+    position: relative;
+    width: 100%;
+  }
+
+  .service-tags-display {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    padding-right: 2.5rem;
+    min-height: 46px;
+    border: 2px solid #e2e8f0;
+    border-radius: 8px;
+    background: #fff;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: text;
+    position: relative;
+  }
+
+  .service-tags-display:focus-within {
+    border-color: #4f8cff;
+    box-shadow: 0 0 0 4px rgba(79, 140, 255, 0.15);
+  }
+
+  .service-tags-display .dropdown-arrow {
+    position: absolute;
+    right: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #6b7280;
+    font-size: 0.8rem;
+    pointer-events: none;
+  }
+
+  .service-tags-display .service-tags-container {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    flex: 1;
+  }
+
+  .service-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px 4px 12px;
+    background: linear-gradient(135deg, #e8f0fe 0%, #dce8fa 100%);
+    color: #1a3a6b;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    animation: tagPop 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    border: 1px solid rgba(79, 140, 255, 0.2);
+    white-space: nowrap;
+  }
+
+  @keyframes tagPop {
+    from {
+      transform: scale(0.8);
+      opacity: 0;
+    }
+
+    to {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+
+  .service-tag-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    font-size: 14px;
+    line-height: 1;
+    color: #4a6a8a;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: rgba(79, 140, 255, 0.1);
+    user-select: none;
+  }
+
+  .service-tag-remove:hover {
+    background: #dc3545;
+    color: #fff;
+    transform: rotate(90deg);
+  }
+
+  .service-tags-placeholder {
+    color: #6b7280;
+    font-size: 0.9rem;
+  }
+
+  .service-tags-input {
+    flex: 1;
+    min-width: 120px;
+    border: none;
+    outline: none;
+    padding: 4px 0;
+    font-size: 0.95rem;
+    background: transparent;
+    color: #1a1a2e;
+  }
+
+  .service-tags-input::placeholder {
+    color: #9ca3af;
+  }
+
+  /* Service options overlay styles - rendered at body level */
+  .service-options-overlay .service-options-scroll {
+    max-height: 230px;
+    overflow-y: auto;
+    padding: 4px 0;
+  }
+
+  .service-options-overlay .service-options-scroll::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .service-options-overlay .service-options-scroll::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 3px;
+  }
+
+  .service-options-overlay .service-options-scroll::-webkit-scrollbar-thumb {
+    background: #4f8cff;
+    border-radius: 3px;
+  }
+
+  .service-options-overlay .service-options-scroll::-webkit-scrollbar-thumb:hover {
+    background: #3b6fd4;
+  }
+
+  .service-options-overlay .service-option {
+    padding: 8px 14px;
+    font-size: 0.9rem;
+    color: #1a1a2e;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .service-options-overlay .service-option:hover {
+    background: #f0f7ff;
+    color: #4f8cff;
+  }
+
+  .service-options-overlay .service-option-empty {
+    padding: 12px 14px;
+    font-size: 0.9rem;
+    color: #6b7280;
+    text-align: center;
+  }
+
+  .service-options-overlay .service-options-add {
+    padding: 8px 12px;
+    border-top: 1px solid #e2e8f0;
+    background: #f8faff;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .service-options-overlay .service-options-add .btn {
+    font-size: 0.8rem;
+    padding: 4px 12px;
+  }
+
+  /* Service tags in table */
+  .transactions-table .service-tags-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    justify-content: center;
+  }
+
+  .transactions-table .service-tags-container .service-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 10px 2px 10px;
+    background: linear-gradient(135deg, #e8f0fe 0%, #dce8fa 100%);
+    color: #1a3a6b;
+    border-radius: 20px;
+    font-size: 0.7rem;
+    font-weight: 500;
+    border: 1px solid rgba(79, 140, 255, 0.2);
+    white-space: nowrap;
+  }
+
+  /* Responsive for service tags */
+  @media (max-width: 576px) {
+    .service-tags-display {
+      min-height: 40px;
+      padding: 4px 8px;
+      padding-right: 2rem;
+    }
+
+    .service-tag {
+      font-size: 0.75rem;
+      padding: 3px 8px 3px 10px;
+    }
+
+    .service-tag-remove {
+      width: 16px;
+      height: 16px;
+      font-size: 12px;
+    }
+
+    .service-tags-input {
+      font-size: 0.85rem;
+      min-width: 80px;
+    }
+
+    .transactions-table .service-tags-container .service-tag {
+      font-size: 0.6rem;
+      padding: 1px 6px;
+    }
+  }
+
+  /* ========== CUSTOM DROPDOWN STYLES (for Car Model) ========== */
 
   .custom-dropdown-wrapper {
     position: relative;
@@ -325,17 +552,13 @@
     scrollbar-color: #4f8cff #f1f1f1;
   }
 
-  /* ========== ENHANCED SERVICE & CAR MODEL INPUT STYLING ========== */
+  /* ========== ENHANCED CAR MODEL INPUT STYLING ========== */
 
-  /* Service and Car input group containers */
-  .service-input-wrapper,
   .car-input-wrapper {
     position: relative;
     overflow: visible !important;
   }
 
-  /* Service and Car select containers with delete button */
-  .service-select-container,
   .car-select-container {
     display: flex;
     align-items: center;
@@ -344,7 +567,6 @@
     overflow: visible !important;
   }
 
-  .service-select-container .delete-service-btn,
   .car-select-container .delete-car-btn {
     flex-shrink: 0;
     padding: 0.4rem 0.6rem;
@@ -360,7 +582,6 @@
     cursor: pointer;
   }
 
-  .service-select-container .delete-service-btn:hover,
   .car-select-container .delete-car-btn:hover {
     background: #dc3545;
     color: #fff;
@@ -369,18 +590,14 @@
     box-shadow: 0 4px 12px rgba(220, 53, 69, 0.3);
   }
 
-  .service-select-container .delete-service-btn:active,
   .car-select-container .delete-car-btn:active {
     transform: translateY(0);
   }
 
-  .service-select-container .delete-service-btn i,
   .car-select-container .delete-car-btn i {
     font-size: 1rem;
   }
 
-  /* New service and car container */
-  .new-service-container,
   .new-car-container {
     margin-top: 12px;
     padding: 14px 16px;
@@ -403,14 +620,12 @@
     }
   }
 
-  .new-service-container .input-group,
   .new-car-container .input-group {
     display: flex;
     gap: 8px;
     align-items: center;
   }
 
-  .new-service-container .form-control,
   .new-car-container .form-control {
     flex: 1;
     border-radius: 8px;
@@ -421,14 +636,12 @@
     height: 38px;
   }
 
-  .new-service-container .form-control:focus,
   .new-car-container .form-control:focus {
     border-color: #4f8cff;
     box-shadow: 0 0 0 4px rgba(79, 140, 255, 0.15);
     outline: none;
   }
 
-  .new-service-container .btn-add-service,
   .new-car-container .btn-add-car {
     background: linear-gradient(135deg, #4f8cff 0%, #3b6fd4 100%);
     color: white;
@@ -447,30 +660,25 @@
     gap: 4px;
   }
 
-  .new-service-container .btn-add-service:hover:not(:disabled),
   .new-car-container .btn-add-car:hover:not(:disabled) {
     transform: translateY(-2px);
     box-shadow: 0 6px 20px rgba(79, 140, 255, 0.35);
     background: linear-gradient(135deg, #3b6fd4 0%, #2a5ab8 100%);
   }
 
-  .new-service-container .btn-add-service:active:not(:disabled),
   .new-car-container .btn-add-car:active:not(:disabled) {
     transform: translateY(0px);
   }
 
-  .new-service-container .btn-add-service:disabled,
   .new-car-container .btn-add-car:disabled {
     opacity: 0.7;
     cursor: not-allowed;
   }
 
-  .new-service-container .btn-add-service i,
   .new-car-container .btn-add-car i {
     font-size: 0.9rem;
   }
 
-  .new-service-container .btn-cancel-service,
   .new-car-container .btn-cancel-car {
     background: transparent;
     border: 2px solid #e2e8f0;
@@ -489,13 +697,11 @@
     gap: 4px;
   }
 
-  .new-service-container .btn-cancel-service:hover,
   .new-car-container .btn-cancel-car:hover {
     background: #f3f4f6;
     border-color: #d1d5db;
   }
 
-  .new-service-container .btn-cancel-service i,
   .new-car-container .btn-cancel-car i {
     font-size: 0.85rem;
   }
@@ -524,27 +730,23 @@
       max-height: 240px;
     }
 
-    .service-select-container .delete-service-btn,
     .car-select-container .delete-car-btn {
       height: 42px;
       padding: 0.3rem 0.5rem;
       font-size: 0.85rem;
     }
 
-    .new-service-container,
     .new-car-container {
       padding: 12px;
       margin-top: 8px;
     }
 
-    .new-service-container .input-group,
     .new-car-container .input-group {
       flex-direction: row;
       gap: 6px;
       flex-wrap: wrap;
     }
 
-    .new-service-container .form-control,
     .new-car-container .form-control {
       flex: 1;
       min-width: 120px;
@@ -553,7 +755,6 @@
       padding: 0.4rem 0.6rem;
     }
 
-    .new-service-container .btn-add-service,
     .new-car-container .btn-add-car {
       height: 34px;
       font-size: 0.78rem;
@@ -561,7 +762,6 @@
       min-width: 60px;
     }
 
-    .new-service-container .btn-cancel-service,
     .new-car-container .btn-cancel-car {
       height: 34px;
       font-size: 0.78rem;
@@ -576,13 +776,11 @@
       max-height: 210px;
     }
 
-    .new-service-container .input-group,
     .new-car-container .input-group {
       flex-direction: column;
       gap: 6px;
     }
 
-    .new-service-container .form-control,
     .new-car-container .form-control {
       width: 100%;
       min-width: unset;
@@ -591,7 +789,6 @@
       padding: 0.3rem 0.6rem;
     }
 
-    .new-service-container .btn-add-service,
     .new-car-container .btn-add-car {
       width: 100%;
       height: 34px;
@@ -600,7 +797,6 @@
       min-width: unset;
     }
 
-    .new-service-container .btn-cancel-service,
     .new-car-container .btn-cancel-car {
       width: 100%;
       height: 34px;
@@ -609,7 +805,6 @@
       min-width: unset;
     }
 
-    .service-select-container .delete-service-btn,
     .car-select-container .delete-car-btn {
       height: 38px;
       padding: 0.2rem 0.4rem;

@@ -10,10 +10,14 @@ $db = App::resolve(Database::class);
 try {
   // Build the base query
   $sql = '
-        SELECT t.*, s.name as service_name, c.name as car_model_name
+        SELECT DISTINCT 
+            t.*,
+            c.name as car_model_name,
+            STRING_AGG(s.name, \', \' ORDER BY s.name) as service_names
         FROM transactions t
-        JOIN services s ON t.service_id = s.id
         JOIN car_models c ON t.car_model_id = c.id
+        LEFT JOIN transaction_services ts ON t.id = ts.transaction_id
+        LEFT JOIN services s ON ts.service_id = s.id
         WHERE 1=1
     ';
 
@@ -33,6 +37,12 @@ try {
   if (!empty($_GET['paid'])) {
     $sql .= ' AND t.paid = :paid';
     $params['paid'] = $_GET['paid'];
+  }
+
+  // Service filter - search by service name
+  if (!empty($_GET['service'])) {
+    $sql .= ' AND s.name ILIKE :service';
+    $params['service'] = '%' . $_GET['service'] . '%';
   }
 
   // Amount range
@@ -68,6 +78,9 @@ try {
     $params['date_completed_to'] = $_GET['date_completed_to'];
   }
 
+  // Group by to handle multiple services
+  $sql .= ' GROUP BY t.id, c.name';
+
   // Order by date and time
   $sql .= ' ORDER BY t.date DESC, t.time_in DESC';
 
@@ -76,10 +89,11 @@ try {
 
   // Format transactions for response
   $formattedTransactions = array_map(function ($transaction) {
+    $services = $transaction['service_names'] ? explode(', ', $transaction['service_names']) : [];
     return [
       'id' => $transaction['id'],
-      'service' => $transaction['service_name'],
-      'service_id' => $transaction['service_id'],
+      'services' => $services,
+      'service_names_display' => $transaction['service_names'] ?: '-',
       'amount' => number_format($transaction['amount'], 2),
       'bay' => $transaction['bay'],
       'car_model' => $transaction['car_model_name'],

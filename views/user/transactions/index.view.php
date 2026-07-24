@@ -9,6 +9,9 @@ require base_path('views/user/transactions/styles.php');
   <!-- Snackbar Container -->
   <div id="snackbarContainer" class="snackbar-container"></div>
 
+  <!-- Service Dropdown Overlay Container - Rendered at body level for proper z-index -->
+  <div id="serviceDropdownOverlayContainer" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9999999; overflow: visible !important;"></div>
+
   <!-- Main Content Wrapper -->
   <div class="main-content-wrapper">
     <div class="container-fluid">
@@ -33,7 +36,7 @@ require base_path('views/user/transactions/styles.php');
           <table class="table table-hover transactions-table" id="transactionsTable">
             <thead>
               <tr>
-                <th class="text-center">Service</th>
+                <th class="text-center">Services</th>
                 <th class="text-center">Amount</th>
                 <th class="text-center">Bay</th>
                 <th class="text-center">Car Model</th>
@@ -56,14 +59,24 @@ require base_path('views/user/transactions/styles.php');
                 </tr>
               <?php else: ?>
                 <?php foreach ($transactions as $index => $transaction): ?>
-                  <tr data-id="<?= $transaction['id'] ?>">
-                    <td><?= htmlspecialchars($transaction['service']) ?></td>
+                  <tr data-id="<?= $transaction['id'] ?>" data-service-ids='<?= json_encode($transaction['service_ids'] ?? []) ?>'>
+                    <td class="text-center">
+                      <?php if (!empty($transaction['services'])): ?>
+                        <div class="service-tags-container">
+                          <?php foreach ($transaction['services'] as $service): ?>
+                            <span class="service-tag"><?= htmlspecialchars($service) ?></span>
+                          <?php endforeach; ?>
+                        </div>
+                      <?php else: ?>
+                        <span class="text-muted">-</span>
+                      <?php endif; ?>
+                    </td>
                     <td>₱<?= htmlspecialchars($transaction['amount']) ?></td>
                     <td><?= htmlspecialchars($transaction['bay']) ?></td>
                     <td><?= htmlspecialchars($transaction['car_model']) ?></td>
-                    <td><?= date('M d, Y', strtotime($transaction['date_in'])) ?></td>
+                    <td><?= htmlspecialchars($transaction['date_in']) ?></td>
                     <td><?= htmlspecialchars($transaction['time_in']) ?></td>
-                    <td><?= $transaction['date_completed'] ? date('M d, Y', strtotime($transaction['date_completed'])) : '-' ?></td>
+                    <td><?= $transaction['date_completed'] ? htmlspecialchars($transaction['date_completed']) : '-' ?></td>
                     <td><?= htmlspecialchars($transaction['time_completed'] ?? '-') ?></td>
                     <td>
                       <span class="badge status-badge status-<?= strtolower(str_replace(' ', '-', $transaction['status'])) ?>">
@@ -107,64 +120,30 @@ require base_path('views/user/transactions/styles.php');
           <form id="transactionForm">
             <input type="hidden" id="transactionId" name="id">
             <div class="row g-3">
-              <!-- Row 1: Service & Amount -->
-              <div class="col-md-6">
-                <label for="service" class="form-label">
-                  Service <span class="text-danger">*</span>
+              <!-- Row 1: Services (Multi-select with tags) -->
+              <div class="col-md-12">
+                <label for="serviceTagsInput" class="form-label">
+                  Services <span class="text-danger">*</span>
                 </label>
-                <div class="service-input-wrapper">
-                  <div class="service-select-container">
-                    <!-- Custom Dropdown -->
-                    <div class="custom-dropdown-wrapper" id="serviceDropdown">
-                      <div class="custom-dropdown-display" id="serviceDisplay">
-                        <span class="dropdown-placeholder">Select or add service...</span>
-                        <i class="bi bi-chevron-down dropdown-arrow"></i>
-                      </div>
-                      <!-- HIDDEN CONTAINER - only used for storing options data, NOT displayed -->
-                      <div id="serviceOptions" style="display: none !important;">
-                        <div class="dropdown-options-scroll">
-                          <?php if (isset($services) && !empty($services)): ?>
-                            <?php foreach ($services as $service): ?>
-                              <div class="dropdown-option" data-value="<?= htmlspecialchars($service['name']) ?>" data-service-id="<?= $service['id'] ?>">
-                                <?= htmlspecialchars($service['name']) ?>
-                              </div>
-                            <?php endforeach; ?>
-                          <?php endif; ?>
-                          <div class="dropdown-option add-new-option" data-value="__add_new__">
-                            ➕ Add new service...
-                          </div>
-                        </div>
-                      </div>
-                      <input type="hidden" id="service" name="service" value="">
+                <div class="service-multi-select-wrapper">
+                  <!-- Selected Tags Display - looks like the original dropdown -->
+                  <div class="service-tags-display" id="serviceTagsDisplay">
+                    <div class="service-tags-container" id="serviceTagsContainer">
+                      <!-- Tags will be dynamically added here -->
                     </div>
-                    <button type="button" class="btn btn-outline-danger btn-sm delete-service-btn" id="deleteServiceBtn"
-                      style="display: none; margin-left: 8px;" title="Delete selected service">
-                      <i class="bi bi-trash"></i>
-                    </button>
+                    <input type="text" class="service-tags-input" id="serviceTagsInput"
+                      placeholder="Type to search or add services..." autocomplete="off">
+                    <i class="bi bi-chevron-down dropdown-arrow"></i>
                   </div>
-
-                  <!-- New Service Input Container -->
-                  <div id="newServiceInputContainer" class="new-service-container" style="display: none;">
-                    <div class="input-group">
-                      <input type="text" class="form-control" id="newServiceInput"
-                        placeholder="Enter new service name..."
-                        autocomplete="off">
-                      <button class="btn btn-cancel-service" type="button" id="cancelServiceBtn">
-                        <i class="bi bi-x"></i> Cancel
-                      </button>
-                      <button class="btn btn-add-service" type="button" id="addServiceBtn">
-                        <i class="bi bi-plus"></i> Add Service
-                      </button>
-                    </div>
-                  </div>
+                  <input type="hidden" id="services" name="services" value="">
                 </div>
               </div>
+
+              <!-- Row 2: Amount & Bay -->
               <div class="col-md-6">
                 <label for="amount" class="form-label">Amount <span class="text-danger">*</span></label>
                 <input type="number" class="form-control" id="amount" name="amount" required step="0.01" min="0" placeholder="0.00">
               </div>
-
-              <!-- Row 2: Bay & Car Model -->
               <div class="col-md-6">
                 <label for="bay" class="form-label">Bay <span class="text-danger">*</span></label>
                 <select class="form-select" id="bay" name="bay" required>
@@ -174,6 +153,8 @@ require base_path('views/user/transactions/styles.php');
                   <option value="Bay 3">Bay 3</option>
                 </select>
               </div>
+
+              <!-- Row 3: Car Model -->
               <div class="col-md-6">
                 <label for="car_model" class="form-label">Car Model <span class="text-danger">*</span></label>
                 <div class="car-input-wrapper">
@@ -224,7 +205,7 @@ require base_path('views/user/transactions/styles.php');
                 </div>
               </div>
 
-              <!-- Row 3: Date In & Time In -->
+              <!-- Row 4: Date In & Time In -->
               <div class="col-md-6">
                 <label for="date_in" class="form-label">Date In <span class="text-danger">*</span></label>
                 <input type="date" class="form-control" id="date_in" name="date_in" required>
@@ -234,7 +215,7 @@ require base_path('views/user/transactions/styles.php');
                 <input type="time" class="form-control" id="time_in" name="time_in" required>
               </div>
 
-              <!-- Row 4: Status & Paid -->
+              <!-- Row 5: Status & Paid -->
               <div class="col-md-6">
                 <label for="status" class="form-label">Status <span class="text-danger">*</span></label>
                 <select class="form-select" id="status" name="status" required>
