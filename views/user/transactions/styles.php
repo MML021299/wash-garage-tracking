@@ -197,6 +197,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 4px;
+    width: 100%;
   }
 
   .service-tags-wrapper .service-tags-container .service-tag {
@@ -212,6 +213,10 @@
     animation: tagPop 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
     border: 1px solid rgba(79, 140, 255, 0.2);
     white-space: nowrap;
+  }
+
+  .service-tags-wrapper .service-tags-container .service-tag:last-child {
+    margin-right: 4px;
   }
 
   @keyframes tagPop {
@@ -251,6 +256,22 @@
   .service-tags-wrapper .service-tags-container .service-tags-placeholder {
     color: #6b7280;
     font-size: 0.8rem;
+    flex: 1;
+  }
+
+  /* ========== SERVICE LIMIT BADGE ========== */
+  .service-limit-badge {
+    display: inline-block;
+    font-size: 0.7rem;
+    color: #4f8cff;
+    font-weight: 600;
+    background: rgba(79, 140, 255, 0.1);
+    padding: 1px 10px;
+    border-radius: 12px;
+    flex-shrink: 0;
+    margin-left: auto;
+    margin-right: 2px;
+    white-space: nowrap;
   }
 
   /* ========== SERVICE SEARCH INPUT - Full width like other inputs ========== */
@@ -278,6 +299,13 @@
   .service-search-display:focus-within {
     border-color: #4f8cff;
     box-shadow: 0 0 0 4px rgba(79, 140, 255, 0.15);
+  }
+
+  /* Disabled state for service search */
+  .service-search-display:has(.service-search-input:disabled) {
+    border-color: #d1d5db;
+    background: #f9fafb;
+    cursor: not-allowed;
   }
 
   .service-search-display .search-icon {
@@ -315,6 +343,16 @@
 
   .service-search-input::placeholder {
     color: #9ca3af;
+  }
+
+  .service-search-input:disabled {
+    background: transparent;
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  .service-search-input:disabled::placeholder {
+    color: #6b7280;
   }
 
   /* Service options overlay styles - rendered at body level */
@@ -365,6 +403,32 @@
     text-align: center;
   }
 
+  /* Service dropdown limit indicator */
+  .service-options-overlay .service-limit-indicator {
+    padding: 8px 14px;
+    font-size: 0.75rem;
+    color: #6b7280;
+    background: #f8faff;
+    border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    border-radius: 8px 8px 0 0;
+  }
+
+  .service-options-overlay .service-limit-indicator strong {
+    color: #1a1a1a;
+  }
+
+  .service-options-overlay .service-limit-indicator .limit-reached {
+    color: #dc3545;
+    font-weight: 600;
+  }
+
   /* Service delete button in dropdown */
   .service-options-overlay .service-option .service-delete-btn {
     flex-shrink: 0;
@@ -412,6 +476,8 @@
     flex-wrap: wrap;
     gap: 4px;
     justify-content: center;
+    max-width: 200px;
+    margin: 0 auto;
   }
 
   .transactions-table .service-tags-container .service-tag {
@@ -425,10 +491,66 @@
     font-weight: 500;
     border: 1px solid rgba(79, 140, 255, 0.2);
     white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  /* Responsive for service tags */
+  /* For many services, reduce font size slightly */
+  .transactions-table .service-tags-container .service-tag {
+    font-size: 0.7rem;
+  }
+
+  /* For 4+ services, make tags slightly smaller */
+  .transactions-table tr .service-tags-container .service-tag {
+    font-size: 0.65rem;
+    padding: 1px 8px;
+  }
+
+  /* For 5-6 services, even smaller */
+  .transactions-table tr .service-tags-container:has(.service-tag:nth-child(4)) .service-tag {
+    font-size: 0.6rem;
+    padding: 1px 6px;
+  }
+
+  /* Ensure the services column doesn't break the table */
+  .transactions-table td:first-child {
+    min-width: 120px;
+    max-width: 200px;
+    width: 15%;
+  }
+
+  /* Responsive adjustments for services column */
+  @media (max-width: 992px) {
+    .transactions-table td:first-child {
+      min-width: 100px;
+      max-width: 150px;
+      width: 12%;
+    }
+
+    .transactions-table .service-tags-container .service-tag {
+      font-size: 0.65rem;
+      padding: 1px 8px;
+    }
+  }
+
   @media (max-width: 768px) {
+    .transactions-table td:first-child {
+      min-width: 80px;
+      max-width: 120px;
+      width: 10%;
+    }
+
+    .transactions-table .service-tags-container {
+      gap: 3px;
+    }
+
+    .transactions-table .service-tags-container .service-tag {
+      font-size: 0.6rem;
+      padding: 1px 6px;
+    }
+
+    /* Responsive for service tags wrapper */
     .service-label-row {
       flex-direction: column;
       align-items: stretch;
@@ -442,6 +564,17 @@
   }
 
   @media (max-width: 576px) {
+    .transactions-table td:first-child {
+      min-width: 60px;
+      max-width: 90px;
+      width: 8%;
+    }
+
+    .transactions-table .service-tags-container .service-tag {
+      font-size: 0.55rem;
+      padding: 1px 4px;
+    }
+
     .service-tags-wrapper {
       padding: 3px 6px;
       min-height: 26px;
@@ -478,6 +611,11 @@
       font-size: 0.6rem;
       padding: 1px 6px;
     }
+
+    .service-limit-badge {
+      font-size: 0.65rem;
+      padding: 1px 8px;
+    }
   }
 
   @media (max-width: 400px) {
@@ -500,6 +638,11 @@
     .service-search-input {
       font-size: 0.8rem;
       min-width: 50px;
+    }
+
+    .transactions-table .service-tags-container .service-tag {
+      font-size: 0.5rem;
+      padding: 1px 3px;
     }
   }
 

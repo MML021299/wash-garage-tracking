@@ -57,6 +57,11 @@ try {
     throw new Exception('At least one service is required');
   }
 
+  // Validate maximum of 6 services
+  if (count($serviceNames) > 6) {
+    throw new Exception('Maximum of 6 services allowed');
+  }
+
   // Process each service - get or create
   $serviceIds = [];
   $newServices = [];

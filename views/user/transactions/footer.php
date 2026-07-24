@@ -41,6 +41,22 @@
     amountInput.inputMode = 'decimal';
     amountInput.autocomplete = 'off';
 
+    // ========== SERVICE LIMIT VALIDATION ==========
+    const MAX_SERVICES = 6;
+
+    // Add this function to check service limit
+    function getSelectedServicesCount() {
+      return selectedServices.length;
+    }
+
+    function isServiceLimitReached() {
+      return getSelectedServicesCount() >= MAX_SERVICES;
+    }
+
+    function showServiceLimitWarning() {
+      showWarning(`Maximum of ${MAX_SERVICES} services allowed. You have already selected ${getSelectedServicesCount()}.`);
+    }
+
     // Function to format number with commas and peso sign (without forcing decimals)
     function formatCurrency(value, showDecimals = false) {
       // Remove all non-digit characters except decimal point
@@ -507,29 +523,44 @@
           const tag = document.createElement('span');
           tag.className = 'service-tag';
           tag.innerHTML = `
-            ${escapeHtml(service)}
-            <span class="service-tag-remove" data-index="${index}" title="Remove service">&times;</span>
-          `;
+                ${escapeHtml(service)}
+                <span class="service-tag-remove" data-index="${index}" title="Remove service">&times;</span>
+            `;
           serviceTagsContainer.appendChild(tag);
         });
       }
 
       servicesHiddenInput.value = JSON.stringify(selectedServices);
 
-      if (selectedServices.length > 0) {
-        serviceTagsInput.placeholder = 'Add another service...';
+      // Update placeholder and show limit status
+      const count = selectedServices.length;
+      if (count >= MAX_SERVICES) {
+        serviceTagsInput.placeholder = `Maximum ${MAX_SERVICES} services reached`;
+        serviceTagsInput.disabled = true;
+        serviceTagsInput.style.opacity = '0.6';
       } else {
-        serviceTagsInput.placeholder = 'Type to search or add services...';
+        serviceTagsInput.placeholder = count > 0 ? `Add another service (${count}/${MAX_SERVICES})...` : 'Type to search or add services...';
+        serviceTagsInput.disabled = false;
+        serviceTagsInput.style.opacity = '1';
       }
     }
 
     function addService(serviceName) {
       const trimmed = serviceName.trim();
       if (!trimmed) return;
+
+      // Check if service already selected
       if (selectedServices.includes(trimmed)) {
         showWarning(`"${trimmed}" is already added`);
         return;
       }
+
+      // Check maximum service limit
+      if (isServiceLimitReached()) {
+        showServiceLimitWarning();
+        return;
+      }
+
       selectedServices.push(trimmed);
       renderTags();
       serviceTagsInput.value = '';
@@ -542,6 +573,12 @@
         });
       }
       serviceTagsInput.focus();
+
+      // Update dropdown options to show limit reached
+      if (isServiceLimitReached()) {
+        const query = serviceTagsInput.value.trim();
+        showServiceDropdown(query);
+      }
     }
 
     function removeService(index) {
@@ -643,6 +680,11 @@
 
           nameSpan.addEventListener('click', function(e) {
             e.stopPropagation();
+            // Check limit before adding
+            if (isServiceLimitReached()) {
+              showServiceLimitWarning();
+              return;
+            }
             addService(this.textContent.trim());
           });
 
@@ -3135,6 +3177,12 @@
 
       if (!serviceNames || serviceNames.length === 0) {
         showError('At least one service is required');
+        return;
+      }
+
+      // Validate service limit
+      if (serviceNames.length > MAX_SERVICES) {
+        showError(`Maximum of ${MAX_SERVICES} services allowed. You selected ${serviceNames.length}.`);
         return;
       }
 
