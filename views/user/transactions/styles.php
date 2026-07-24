@@ -161,61 +161,53 @@
     }
   }
 
-  /* ========== MULTI-SELECT SERVICE TAGS ========== */
+  /* ========== SERVICE LABEL ROW - Tags beside label ========== */
 
-  .service-multi-select-wrapper {
-    position: relative;
-    width: 100%;
-  }
-
-  .service-tags-display {
+  .service-label-row {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
-    padding: 6px 10px;
-    padding-right: 2.5rem;
-    min-height: 46px;
-    border: 2px solid #e2e8f0;
-    border-radius: 8px;
-    background: #fff;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    cursor: text;
-    position: relative;
+    gap: 12px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
   }
 
-  .service-tags-display:focus-within {
+  .service-label-row .form-label {
+    flex-shrink: 0;
+    margin-bottom: 0;
+  }
+
+  .service-tags-wrapper {
+    flex: 1;
+    min-width: 150px;
+    padding: 4px 8px;
+    background: #f8faff;
+    border-radius: 6px;
+    border: 1px solid #e2e8f0;
+    min-height: 32px;
+    transition: all 0.3s ease;
+  }
+
+  .service-tags-wrapper:focus-within {
     border-color: #4f8cff;
-    box-shadow: 0 0 0 4px rgba(79, 140, 255, 0.15);
+    box-shadow: 0 0 0 3px rgba(79, 140, 255, 0.1);
   }
 
-  .service-tags-display .dropdown-arrow {
-    position: absolute;
-    right: 1rem;
-    top: 50%;
-    transform: translateY(-50%);
-    color: #6b7280;
-    font-size: 0.8rem;
-    pointer-events: none;
-  }
-
-  .service-tags-display .service-tags-container {
+  .service-tags-wrapper .service-tags-container {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 4px;
-    flex: 1;
   }
 
-  .service-tag {
+  .service-tags-wrapper .service-tags-container .service-tag {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    padding: 4px 10px 4px 12px;
+    padding: 2px 8px 2px 10px;
     background: linear-gradient(135deg, #e8f0fe 0%, #dce8fa 100%);
     color: #1a3a6b;
     border-radius: 20px;
-    font-size: 0.85rem;
+    font-size: 0.75rem;
     font-weight: 500;
     animation: tagPop 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
     border: 1px solid rgba(79, 140, 255, 0.2);
@@ -234,14 +226,14 @@
     }
   }
 
-  .service-tag-remove {
+  .service-tags-wrapper .service-tags-container .service-tag-remove {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
     border-radius: 50%;
-    font-size: 14px;
+    font-size: 12px;
     line-height: 1;
     color: #4a6a8a;
     cursor: pointer;
@@ -250,29 +242,78 @@
     user-select: none;
   }
 
-  .service-tag-remove:hover {
+  .service-tags-wrapper .service-tags-container .service-tag-remove:hover {
     background: #dc3545;
     color: #fff;
     transform: rotate(90deg);
   }
 
-  .service-tags-placeholder {
+  .service-tags-wrapper .service-tags-container .service-tags-placeholder {
     color: #6b7280;
-    font-size: 0.9rem;
+    font-size: 0.8rem;
   }
 
-  .service-tags-input {
+  /* ========== SERVICE SEARCH INPUT - Full width like other inputs ========== */
+
+  .service-search-wrapper {
+    position: relative;
+    width: 100%;
+  }
+
+  .service-search-display {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 46px;
+    padding: 0.6rem 1rem;
+    padding-right: 2.5rem;
+    border-radius: 8px;
+    border: 2px solid #e2e8f0;
+    background-color: #fff;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: text;
+    position: relative;
+  }
+
+  .service-search-display:focus-within {
+    border-color: #4f8cff;
+    box-shadow: 0 0 0 4px rgba(79, 140, 255, 0.15);
+  }
+
+  .service-search-display .search-icon {
+    color: #9ca3af;
+    font-size: 1rem;
+    margin-right: 8px;
+    flex-shrink: 0;
+  }
+
+  .service-search-display .dropdown-arrow {
+    position: absolute;
+    right: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #6b7280;
+    font-size: 0.8rem;
+    pointer-events: none;
+    transition: transform 0.3s ease;
+  }
+
+  .service-search-display:focus-within .dropdown-arrow {
+    transform: translateY(-50%) rotate(180deg);
+  }
+
+  .service-search-input {
     flex: 1;
-    min-width: 120px;
     border: none;
     outline: none;
     padding: 4px 0;
     font-size: 0.95rem;
     background: transparent;
     color: #1a1a2e;
+    min-width: 80px;
   }
 
-  .service-tags-input::placeholder {
+  .service-search-input::placeholder {
     color: #9ca3af;
   }
 
@@ -324,17 +365,45 @@
     text-align: center;
   }
 
-  .service-options-overlay .service-options-add {
-    padding: 8px 12px;
-    border-top: 1px solid #e2e8f0;
-    background: #f8faff;
+  /* Service delete button in dropdown */
+  .service-options-overlay .service-option .service-delete-btn {
+    flex-shrink: 0;
+    background: transparent;
+    border: none;
+    color: #dc3545;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 4px;
+    transition: all 0.2s ease;
+    font-size: 0.9rem;
     display: flex;
-    justify-content: flex-end;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.6;
   }
 
-  .service-options-overlay .service-options-add .btn {
-    font-size: 0.8rem;
-    padding: 4px 12px;
+  .service-options-overlay .service-option .service-delete-btn:hover {
+    background: #dc3545;
+    color: #ffffff;
+    opacity: 1;
+    transform: scale(1.1);
+  }
+
+  .service-options-overlay .service-option .service-delete-btn i {
+    pointer-events: none;
+  }
+
+  /* Service option hover - show delete button more prominently */
+  .service-options-overlay .service-option:hover .service-delete-btn {
+    opacity: 1;
+  }
+
+  /* Responsive adjustments for service delete button */
+  @media (max-width: 576px) {
+    .service-options-overlay .service-option .service-delete-btn {
+      padding: 3px 6px;
+      font-size: 0.8rem;
+    }
   }
 
   /* Service tags in table */
@@ -359,32 +428,78 @@
   }
 
   /* Responsive for service tags */
+  @media (max-width: 768px) {
+    .service-label-row {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+    }
+
+    .service-tags-wrapper {
+      min-width: unset;
+      min-height: 28px;
+    }
+  }
+
   @media (max-width: 576px) {
-    .service-tags-display {
-      min-height: 40px;
-      padding: 4px 8px;
+    .service-tags-wrapper {
+      padding: 3px 6px;
+      min-height: 26px;
+    }
+
+    .service-tags-wrapper .service-tags-container .service-tag {
+      font-size: 0.7rem;
+      padding: 2px 6px 2px 8px;
+    }
+
+    .service-tags-wrapper .service-tags-container .service-tag-remove {
+      width: 14px;
+      height: 14px;
+      font-size: 10px;
+    }
+
+    .service-search-display {
+      height: 42px;
+      padding: 0.5rem 0.8rem;
       padding-right: 2rem;
     }
 
-    .service-tag {
-      font-size: 0.75rem;
-      padding: 3px 8px 3px 10px;
-    }
-
-    .service-tag-remove {
-      width: 16px;
-      height: 16px;
-      font-size: 12px;
-    }
-
-    .service-tags-input {
+    .service-search-input {
       font-size: 0.85rem;
-      min-width: 80px;
+      min-width: 60px;
+    }
+
+    .service-search-display .search-icon {
+      font-size: 0.85rem;
+      margin-right: 6px;
     }
 
     .transactions-table .service-tags-container .service-tag {
       font-size: 0.6rem;
       padding: 1px 6px;
+    }
+  }
+
+  @media (max-width: 400px) {
+    .service-tags-wrapper {
+      padding: 2px 4px;
+      min-height: 22px;
+    }
+
+    .service-tags-wrapper .service-tags-container .service-tag {
+      font-size: 0.65rem;
+      padding: 1px 5px;
+    }
+
+    .service-search-display {
+      height: 38px;
+      padding: 0.4rem 0.6rem;
+      padding-right: 1.8rem;
+    }
+
+    .service-search-input {
+      font-size: 0.8rem;
+      min-width: 50px;
     }
   }
 
@@ -513,6 +628,7 @@
     background: #3b6fd4;
   }
 
+  /* Update the add-new-option to center text */
   .dropdown-overlay-container .dropdown-options-overlay .dropdown-option.add-new-option {
     color: #4f8cff;
     font-weight: 600;
@@ -521,11 +637,19 @@
     border-bottom: none;
     position: sticky;
     bottom: 0;
+    justify-content: center !important;
+    text-align: center !important;
   }
 
   .dropdown-overlay-container .dropdown-options-overlay .dropdown-option.add-new-option:hover {
     background: #e8f0fe;
     color: #2a5ab8;
+  }
+
+  /* Also ensure regular dropdown options are left-aligned */
+  .dropdown-overlay-container .dropdown-options-overlay .dropdown-option:not(.add-new-option) {
+    justify-content: space-between;
+    text-align: left;
   }
 
   /* Custom scrollbar for overlay dropdown */

@@ -121,17 +121,24 @@ require base_path('views/user/transactions/styles.php');
             <input type="hidden" id="transactionId" name="id">
             <div class="row g-3">
               <!-- Row 1: Services (Multi-select with tags) -->
-              <div class="col-md-12">
-                <label for="serviceTagsInput" class="form-label">
-                  Services <span class="text-danger">*</span>
-                </label>
-                <div class="service-multi-select-wrapper">
-                  <!-- Selected Tags Display - looks like the original dropdown -->
-                  <div class="service-tags-display" id="serviceTagsDisplay">
+              <div class="col-md-6">
+                <div class="service-label-row">
+                  <label for="serviceTagsInput" class="form-label mb-0">
+                    Services <span class="text-danger">*</span>
+                  </label>
+                  <!-- Selected Tags Display - Beside the label -->
+                  <div class="service-tags-wrapper" id="serviceTagsWrapper">
                     <div class="service-tags-container" id="serviceTagsContainer">
                       <!-- Tags will be dynamically added here -->
                     </div>
-                    <input type="text" class="service-tags-input" id="serviceTagsInput"
+                  </div>
+                </div>
+
+                <!-- Search Input Field - Full width like other inputs -->
+                <div class="service-search-wrapper">
+                  <div class="service-search-display" id="serviceSearchDisplay">
+                    <i class="bi bi-search search-icon"></i>
+                    <input type="text" class="service-search-input" id="serviceTagsInput"
                       placeholder="Type to search or add services..." autocomplete="off">
                     <i class="bi bi-chevron-down dropdown-arrow"></i>
                   </div>
@@ -182,10 +189,6 @@ require base_path('views/user/transactions/styles.php');
                       </div>
                       <input type="hidden" id="car_model" name="car_model" value="">
                     </div>
-                    <button type="button" class="btn btn-outline-danger btn-sm delete-car-btn" id="deleteCarBtn"
-                      style="display: none; margin-left: 8px;" title="Delete selected car model">
-                      <i class="bi bi-trash"></i>
-                    </button>
                   </div>
 
                   <!-- New Car Model Input Container -->

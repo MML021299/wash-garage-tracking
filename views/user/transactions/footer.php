@@ -37,7 +37,7 @@
     const serviceTagsInput = document.getElementById('serviceTagsInput');
     const serviceTagsContainer = document.getElementById('serviceTagsContainer');
     const servicesHiddenInput = document.getElementById('services');
-    const serviceTagsDisplay = document.getElementById('serviceTagsDisplay');
+    const serviceSearchDisplay = document.getElementById('serviceSearchDisplay');
     const serviceDropdownOverlayContainer = document.getElementById('serviceDropdownOverlayContainer');
 
     // Service "Add New" container elements
@@ -52,9 +52,9 @@
     newServiceContainer.style.animation = 'slideDown 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)';
     newServiceContainer.style.position = 'relative';
 
-    // Insert after the service tags display
-    const serviceWrapper = document.querySelector('.service-multi-select-wrapper');
-    serviceWrapper.appendChild(newServiceContainer);
+    // Insert after the service search display
+    const serviceSearchWrapper = document.querySelector('.service-search-wrapper');
+    serviceSearchWrapper.appendChild(newServiceContainer);
 
     // New service input and buttons
     const newServiceInput = document.createElement('input');
@@ -231,7 +231,7 @@
       if (selectedServices.length === 0) {
         const placeholder = document.createElement('span');
         placeholder.className = 'service-tags-placeholder';
-        placeholder.textContent = 'Type to search or add services...';
+        placeholder.textContent = 'No services selected';
         serviceTagsContainer.appendChild(placeholder);
       } else {
         selectedServices.forEach((service, index) => {
@@ -287,7 +287,7 @@
       return allServices.filter(s => s.name.toLowerCase().includes(q));
     }
 
-    // ========== SERVICE DROPDOWN OVERLAY - MATCHING CAR MODEL STYLE ==========
+    // ========== SERVICE DROPDOWN OVERLAY ==========
 
     function renderServiceDropdownOverlay(options, query) {
       const existingOverlay = serviceDropdownOverlayContainer.querySelector('.service-options-overlay');
@@ -318,7 +318,7 @@
       overlay.style.zIndex = '9999999';
 
       // Position the overlay
-      const rect = serviceTagsDisplay.getBoundingClientRect();
+      const rect = serviceSearchDisplay.getBoundingClientRect();
       overlay.style.left = rect.left + 'px';
       overlay.style.top = (rect.bottom + 4) + 'px';
       overlay.style.width = rect.width + 'px';
@@ -345,90 +345,158 @@
         options.forEach(service => {
           const option = document.createElement('div');
           option.className = 'service-option';
-          option.textContent = service.name;
           option.dataset.name = service.name;
+          option.dataset.serviceId = service.id || null;
           option.style.padding = '10px 14px';
           option.style.fontSize = '0.9rem';
           option.style.color = '#1a1a1a';
-          option.style.cursor = 'pointer';
+          option.style.cursor = 'default';
           option.style.transition = 'all 0.15s ease';
           option.style.borderBottom = '1px solid #f3f4f6';
           option.style.minHeight = '44px';
           option.style.display = 'flex';
           option.style.alignItems = 'center';
           option.style.justifyContent = 'space-between';
+          option.style.gap = '8px';
+
+          // Service name
+          const nameSpan = document.createElement('span');
+          nameSpan.textContent = service.name;
+          nameSpan.style.flex = '1';
+          nameSpan.style.cursor = 'pointer';
+          nameSpan.style.padding = '2px 0';
 
           // Check if already selected
           if (selectedServices.includes(service.name)) {
-            option.style.background = '#4f8cff';
-            option.style.color = '#ffffff';
-            option.style.fontWeight = '500';
-            const checkmark = document.createElement('span');
-            checkmark.textContent = '✓';
-            checkmark.style.color = '#ffffff';
-            checkmark.style.fontWeight = 'bold';
-            option.appendChild(checkmark);
+            nameSpan.style.color = '#4f8cff';
+            nameSpan.style.fontWeight = '500';
           }
 
-          option.addEventListener('mouseenter', function() {
-            if (!this.style.background.includes('#4f8cff')) {
-              this.style.background = '#f0f7ff';
+          nameSpan.addEventListener('click', function(e) {
+            e.stopPropagation();
+            addService(this.textContent.trim());
+          });
+
+          nameSpan.addEventListener('mouseenter', function() {
+            if (!selectedServices.includes(service.name)) {
               this.style.color = '#4f8cff';
             }
           });
-          option.addEventListener('mouseleave', function() {
-            if (!this.style.background.includes('#4f8cff')) {
-              this.style.background = '';
+          nameSpan.addEventListener('mouseleave', function() {
+            if (!selectedServices.includes(service.name)) {
               this.style.color = '';
             }
           });
-          option.addEventListener('click', function() {
-            addService(this.dataset.name);
+
+          option.appendChild(nameSpan);
+
+          // Delete button (only for services that exist in database)
+          if (service.id) {
+            const deleteBtn = document.createElement('button');
+            deleteBtn.className = 'service-delete-btn';
+            deleteBtn.innerHTML = '<i class="bi bi-trash"></i>';
+            deleteBtn.style.background = 'transparent';
+            deleteBtn.style.border = 'none';
+            deleteBtn.style.color = '#dc3545';
+            deleteBtn.style.cursor = 'pointer';
+            deleteBtn.style.padding = '4px 8px';
+            deleteBtn.style.borderRadius = '4px';
+            deleteBtn.style.transition = 'all 0.2s ease';
+            deleteBtn.style.fontSize = '0.9rem';
+            deleteBtn.style.display = 'flex';
+            deleteBtn.style.alignItems = 'center';
+            deleteBtn.style.justifyContent = 'center';
+            deleteBtn.style.opacity = '0.6';
+            deleteBtn.title = 'Delete this service';
+
+            deleteBtn.addEventListener('mouseenter', function() {
+              this.style.background = '#dc3545';
+              this.style.color = '#ffffff';
+              this.style.opacity = '1';
+            });
+            deleteBtn.addEventListener('mouseleave', function() {
+              this.style.background = 'transparent';
+              this.style.color = '#dc3545';
+              this.style.opacity = '0.6';
+            });
+
+            deleteBtn.addEventListener('click', function(e) {
+              e.stopPropagation();
+              const serviceName = option.dataset.name;
+              const serviceId = option.dataset.serviceId;
+              if (serviceId) {
+                // Direct delete - no confirmation
+                directDeleteService(serviceId, serviceName, option);
+              }
+            });
+
+            option.appendChild(deleteBtn);
+          } else {
+            // For services without ID (temporary/newly added), show a badge
+            const tempBadge = document.createElement('span');
+            tempBadge.textContent = 'new';
+            tempBadge.style.fontSize = '0.6rem';
+            tempBadge.style.color = '#6b7280';
+            tempBadge.style.background = '#f3f4f6';
+            tempBadge.style.padding = '2px 8px';
+            tempBadge.style.borderRadius = '12px';
+            tempBadge.style.fontWeight = '500';
+            option.appendChild(tempBadge);
+          }
+
+          // Hover effect for the whole option
+          option.addEventListener('mouseenter', function() {
+            if (!selectedServices.includes(service.name)) {
+              this.style.background = '#f8faff';
+            }
           });
+          option.addEventListener('mouseleave', function() {
+            if (!selectedServices.includes(service.name)) {
+              this.style.background = '';
+            }
+          });
+
           overlay.appendChild(option);
         });
       }
 
-      // Add "Add New" button at the bottom - styled like car model
+      // Add "Add New Service" as a dropdown option (styled like car model's "Add new car model...")
       const addDiv = document.createElement('div');
-      addDiv.style.padding = '8px 12px';
-      addDiv.style.borderTop = '2px solid #e2e8f0';
+      addDiv.className = 'dropdown-option add-new-option';
+      addDiv.style.padding = '10px 14px';
+      addDiv.style.fontSize = '0.9rem';
+      addDiv.style.color = '#4f8cff';
+      addDiv.style.fontWeight = '600';
       addDiv.style.background = '#f8faff';
+      addDiv.style.borderTop = '2px solid #e2e8f0';
+      addDiv.style.cursor = 'pointer';
+      addDiv.style.transition = 'all 0.15s ease';
+      addDiv.style.minHeight = '44px';
+      addDiv.style.display = 'flex';
+      addDiv.style.alignItems = 'center';
+      addDiv.style.justifyContent = 'center';
+      addDiv.style.gap = '6px';
+      addDiv.style.borderBottom = 'none';
       addDiv.style.position = 'sticky';
       addDiv.style.bottom = '0';
-      addDiv.style.display = 'flex';
-      addDiv.style.justifyContent = 'flex-end';
+      addDiv.innerHTML = '➕ Add new service...';
 
-      const addBtn = document.createElement('button');
-      addBtn.type = 'button';
-      addBtn.className = 'btn btn-sm btn-primary';
-      addBtn.innerHTML = '<i class="bi bi-plus"></i> Add New Service';
-      addBtn.style.fontSize = '0.8rem';
-      addBtn.style.padding = '4px 12px';
-      addBtn.style.borderRadius = '6px';
-      addBtn.style.border = 'none';
-      addBtn.style.background = 'linear-gradient(135deg, #4f8cff 0%, #3b6fd4 100%)';
-      addBtn.style.color = 'white';
-      addBtn.style.fontWeight = '600';
-      addBtn.style.cursor = 'pointer';
-      addBtn.style.transition = 'all 0.3s ease';
-
-      addBtn.addEventListener('mouseenter', function() {
-        this.style.transform = 'translateY(-2px)';
-        this.style.boxShadow = '0 6px 20px rgba(79, 140, 255, 0.35)';
+      addDiv.addEventListener('mouseenter', function() {
+        this.style.background = '#e8f0fe';
+        this.style.color = '#2a5ab8';
       });
-      addBtn.addEventListener('mouseleave', function() {
-        this.style.transform = 'translateY(0)';
-        this.style.boxShadow = 'none';
+      addDiv.addEventListener('mouseleave', function() {
+        this.style.background = '#f8faff';
+        this.style.color = '#4f8cff';
       });
 
-      addBtn.addEventListener('click', function(e) {
+      addDiv.addEventListener('click', function(e) {
         e.stopPropagation();
         hideServiceDropdown();
         newServiceContainer.style.display = 'block';
         setTimeout(() => newServiceInput.focus(), 100);
       });
-      addDiv.appendChild(addBtn);
+
       overlay.appendChild(addDiv);
 
       // Add scrollbar styles via style element
@@ -450,6 +518,12 @@
         }
         .service-option:last-child {
           border-bottom: none;
+        }
+        .service-delete-btn {
+          flex-shrink: 0;
+        }
+        .service-delete-btn:hover {
+          transform: scale(1.1);
         }
       `;
       overlay.appendChild(styleEl);
@@ -498,7 +572,112 @@
       }
     }
 
-    // ========== SERVICE CRUD (Add New Service) ==========
+    // ========== SERVICE CRUD (Direct Delete - No Confirmation) ==========
+
+    // Direct delete service without confirmation
+    function directDeleteService(serviceId, serviceName, optionElement) {
+      if (!serviceId) {
+        showError('Service ID is required');
+        return;
+      }
+
+      // Add loading state to the delete button
+      const deleteBtn = optionElement.querySelector('.service-delete-btn');
+      if (deleteBtn) {
+        deleteBtn.disabled = true;
+        deleteBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true" style="width:14px;height:14px;"></span>';
+        deleteBtn.style.opacity = '1';
+      }
+
+      // Execute delete immediately without confirmation
+      executeServiceDelete(serviceId, serviceName, null, optionElement);
+    }
+
+    // Execute service delete
+    async function executeServiceDelete(serviceId, serviceName, confirmModal, optionElement) {
+      try {
+        const response = await fetch('/services/delete', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+          body: new URLSearchParams({
+            id: serviceId
+          })
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          showSuccess(result.message);
+
+          // Remove from allServices
+          allServices = allServices.filter(s => s.id !== parseInt(serviceId));
+
+          // Remove from selected services if selected
+          if (selectedServices.includes(serviceName)) {
+            const index = selectedServices.indexOf(serviceName);
+            if (index > -1) {
+              selectedServices.splice(index, 1);
+              renderTags();
+            }
+          }
+
+          // Remove the option from the dropdown
+          if (optionElement) {
+            optionElement.remove();
+          } else {
+            // If optionElement not provided, find and remove by service name
+            const overlay = serviceDropdownOverlayContainer.querySelector('.service-options-overlay');
+            if (overlay) {
+              const options = overlay.querySelectorAll('.service-option');
+              for (let i = 0; i < options.length; i++) {
+                if (options[i].dataset.name === serviceName) {
+                  options[i].remove();
+                  break;
+                }
+              }
+            }
+          }
+
+          // Close dropdown and refresh if open
+          hideServiceDropdown();
+          const query = serviceTagsInput.value.trim();
+          if (serviceDropdownOverlayContainer.style.display === 'block') {
+            showServiceDropdown(query);
+          }
+
+          // Remove any modals
+          if (confirmModal) confirmModal.remove();
+
+          // Remove any delete confirm modals
+          document.querySelectorAll('.service-delete-confirm-modal').forEach(el => el.remove());
+        } else {
+          showError(result.message);
+          // Revert delete button state
+          if (optionElement) {
+            const btn = optionElement.querySelector('.service-delete-btn');
+            if (btn) {
+              btn.disabled = false;
+              btn.innerHTML = '<i class="bi bi-trash"></i>';
+              btn.style.opacity = '0.6';
+            }
+          }
+        }
+      } catch (error) {
+        showError('An error occurred while deleting the service. Please try again.');
+        console.error('Error:', error);
+        // Revert delete button state
+        if (optionElement) {
+          const btn = optionElement.querySelector('.service-delete-btn');
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-trash"></i>';
+            btn.style.opacity = '0.6';
+          }
+        }
+      }
+    }
 
     // Cancel adding new service
     cancelServiceBtn.addEventListener('click', function() {
@@ -590,8 +769,8 @@
 
     // ========== SERVICE TAGS EVENT LISTENERS ==========
 
-    // Click on the display area - show dropdown on click
-    serviceTagsDisplay.addEventListener('click', function(e) {
+    // Click on the search display area - show dropdown on click
+    serviceSearchDisplay.addEventListener('click', function(e) {
       if (!e.target.closest('.service-tag-remove')) {
         serviceTagsInput.focus();
         // Toggle dropdown visibility
@@ -632,6 +811,7 @@
         hideServiceDropdown();
         this.blur();
       }
+      // Don't handle Backspace to remove tags from input - use tag remove buttons instead
       if (e.key === 'Backspace' && this.value === '' && selectedServices.length > 0) {
         removeService(selectedServices.length - 1);
       }
@@ -644,7 +824,7 @@
 
     // Close dropdown when clicking outside
     document.addEventListener('click', function(e) {
-      const wrapper = document.querySelector('.service-multi-select-wrapper');
+      const wrapper = document.querySelector('.service-search-wrapper');
       const overlay = document.getElementById('serviceDropdownOverlayContainer');
       const newServiceContainerEl = document.querySelector('.new-service-container');
 
@@ -692,7 +872,7 @@
       }
     });
 
-    // ========== CAR MODEL DROPDOWN (unchanged from original) ==========
+    // ========== CAR MODEL DROPDOWN WITH SEARCH ==========
 
     // Car Model related elements
     const carDisplay = document.getElementById('carDisplay');
@@ -701,10 +881,55 @@
     const newCarInput = document.getElementById('newCarInput');
     const addCarBtn = document.getElementById('addCarBtn');
     const cancelCarBtn = document.getElementById('cancelCarBtn');
-    const deleteCarBtn = document.getElementById('deleteCarBtn');
     let selectedCarId = null;
     let selectedCarName = '';
     let carOptionsData = [];
+    let currentCarSearchQuery = '';
+
+    // Create car search input
+    const carSearchInput = document.createElement('input');
+    carSearchInput.type = 'text';
+    carSearchInput.className = 'car-search-input';
+    carSearchInput.placeholder = 'Type to search or add car model...';
+    carSearchInput.autocomplete = 'off';
+    carSearchInput.style.flex = '1';
+    carSearchInput.style.border = 'none';
+    carSearchInput.style.outline = 'none';
+    carSearchInput.style.padding = '4px 0';
+    carSearchInput.style.fontSize = '0.95rem';
+    carSearchInput.style.background = 'transparent';
+    carSearchInput.style.color = '#1a1a2e';
+    carSearchInput.style.minWidth = '80px';
+
+    // Add search icon and dropdown arrow to car display
+    const carSearchIcon = document.createElement('i');
+    carSearchIcon.className = 'bi bi-search search-icon';
+    carSearchIcon.style.color = '#9ca3af';
+    carSearchIcon.style.fontSize = '1rem';
+    carSearchIcon.style.marginRight = '8px';
+    carSearchIcon.style.flexShrink = '0';
+
+    const carDropdownArrow = document.createElement('i');
+    carDropdownArrow.className = 'bi bi-chevron-down dropdown-arrow';
+    carDropdownArrow.style.position = 'absolute';
+    carDropdownArrow.style.right = '1rem';
+    carDropdownArrow.style.top = '50%';
+    carDropdownArrow.style.transform = 'translateY(-50%)';
+    carDropdownArrow.style.color = '#6b7280';
+    carDropdownArrow.style.fontSize = '0.8rem';
+    carDropdownArrow.style.pointerEvents = 'none';
+    carDropdownArrow.style.transition = 'transform 0.3s ease';
+
+    // Clear the car display and rebuild with search input
+    carDisplay.innerHTML = '';
+    carDisplay.style.display = 'flex';
+    carDisplay.style.alignItems = 'center';
+    carDisplay.style.paddingRight = '2.5rem';
+    carDisplay.style.position = 'relative';
+    carDisplay.style.cursor = 'text';
+    carDisplay.appendChild(carSearchIcon);
+    carDisplay.appendChild(carSearchInput);
+    carDisplay.appendChild(carDropdownArrow);
 
     // ========== DROPDOWN OVERLAY SYSTEM (for car model) ==========
 
@@ -721,171 +946,558 @@
           options.push({
             value: opt.dataset.value,
             carId: opt.dataset.carId || null,
-            label: opt.textContent.trim()
+            label: opt.textContent.trim(),
+            element: opt // Store reference to the original element
           });
         }
-      });
-      options.push({
-        value: '__add_new__',
-        carId: null,
-        label: '➕ Add new car model...',
-        isAddNew: true
       });
       return options;
     }
 
-    function renderDropdownOverlay(options, selectedValue, type, displayElement) {
+    function getFilteredCarOptions(query) {
+      const q = query.toLowerCase().trim();
+      const allOptions = buildCarOptions();
+      if (!q) return allOptions.slice(0, 20);
+      return allOptions.filter(opt => opt.label.toLowerCase().includes(q));
+    }
+
+    function renderCarDropdownOverlay(options, query, displayElement) {
       // Remove existing overlay
       const existingOverlay = dropdownOverlayContainer.querySelector('.dropdown-options-overlay');
       if (existingOverlay) {
         existingOverlay.remove();
       }
 
+      if (options.length === 0 && !query.trim()) {
+        dropdownOverlayContainer.style.display = 'none';
+        return;
+      }
+
       const overlay = document.createElement('div');
       overlay.className = 'dropdown-options-overlay';
-      overlay.dataset.type = type;
+      overlay.dataset.type = 'car';
 
       // Find the position of the display element
       const rect = displayElement.getBoundingClientRect();
       overlay.style.left = rect.left + 'px';
       overlay.style.top = (rect.bottom + 4) + 'px';
       overlay.style.width = rect.width + 'px';
+      overlay.style.minWidth = '280px';
+      overlay.style.maxHeight = '300px';
+      overlay.style.overflowY = 'auto';
 
-      options.forEach(opt => {
-        const optionEl = document.createElement('div');
-        optionEl.className = 'dropdown-option';
-        if (opt.value === selectedValue) {
-          optionEl.classList.add('selected');
-        }
-        if (opt.isAddNew) {
-          optionEl.classList.add('add-new-option');
-        }
-        optionEl.dataset.value = opt.value;
-        if (opt.carId) optionEl.dataset.carId = opt.carId;
-        optionEl.textContent = opt.label;
-
-        optionEl.addEventListener('click', function(e) {
-          e.stopPropagation();
-          const value = this.dataset.value;
-          if (value === '__add_new__') {
-            closeDropdownOverlay();
-            newCarContainer.style.display = 'block';
-            setTimeout(() => newCarInput.focus(), 100);
-            return;
+      if (options.length === 0 && query.trim()) {
+        const empty = document.createElement('div');
+        empty.className = 'dropdown-option-empty';
+        empty.textContent = 'No matching car models found. Press Enter to add new.';
+        empty.style.padding = '12px 14px';
+        empty.style.fontSize = '0.9rem';
+        empty.style.color = '#6b7280';
+        empty.style.textAlign = 'center';
+        empty.style.minHeight = '44px';
+        empty.style.display = 'flex';
+        empty.style.alignItems = 'center';
+        empty.style.justifyContent = 'center';
+        overlay.appendChild(empty);
+      } else {
+        options.forEach(opt => {
+          const optionEl = document.createElement('div');
+          optionEl.className = 'dropdown-option';
+          if (opt.value === carHiddenInput.value) {
+            optionEl.classList.add('selected');
           }
-          const label = this.textContent.trim();
-          const carId = this.dataset.carId || null;
-          selectCarOption(value, label, carId);
-          closeDropdownOverlay();
-        });
+          optionEl.dataset.value = opt.value;
+          if (opt.carId) optionEl.dataset.carId = opt.carId;
+          optionEl.style.padding = '10px 14px';
+          optionEl.style.fontSize = '0.9rem';
+          optionEl.style.color = '#1a1a1a';
+          optionEl.style.cursor = 'pointer';
+          optionEl.style.transition = 'all 0.15s ease';
+          optionEl.style.borderBottom = '1px solid #f3f4f6';
+          optionEl.style.minHeight = '44px';
+          optionEl.style.display = 'flex';
+          optionEl.style.alignItems = 'center';
+          optionEl.style.justifyContent = 'space-between';
+          optionEl.style.gap = '8px';
 
-        overlay.appendChild(optionEl);
+          // Car model name
+          const nameSpan = document.createElement('span');
+          nameSpan.textContent = opt.label;
+          nameSpan.style.flex = '1';
+          nameSpan.style.cursor = 'pointer';
+          nameSpan.style.padding = '2px 0';
+
+          // Click handler for selecting the car model
+          nameSpan.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const value = optionEl.dataset.value;
+            const label = this.textContent.trim();
+            const carId = optionEl.dataset.carId || null;
+            selectCarOption(value, label, carId);
+            closeCarDropdown();
+            // Update the search input to show the selected value
+            carSearchInput.value = label;
+            carSearchInput.style.color = '#1a1a1a';
+            carDisplay.classList.remove('active');
+            carDropdownArrow.style.transform = 'translateY(-50%)';
+          });
+
+          nameSpan.addEventListener('mouseenter', function() {
+            if (optionEl.dataset.value !== carHiddenInput.value) {
+              this.style.color = '#4f8cff';
+            }
+          });
+          nameSpan.addEventListener('mouseleave', function() {
+            if (optionEl.dataset.value !== carHiddenInput.value) {
+              this.style.color = '';
+            }
+          });
+
+          optionEl.appendChild(nameSpan);
+
+          // Delete button
+          if (opt.carId) {
+            const deleteBtn = document.createElement('button');
+            deleteBtn.className = 'car-delete-btn';
+            deleteBtn.innerHTML = '<i class="bi bi-trash"></i>';
+            deleteBtn.style.background = 'transparent';
+            deleteBtn.style.border = 'none';
+            deleteBtn.style.color = '#dc3545';
+            deleteBtn.style.cursor = 'pointer';
+            deleteBtn.style.padding = '4px 8px';
+            deleteBtn.style.borderRadius = '4px';
+            deleteBtn.style.transition = 'all 0.2s ease';
+            deleteBtn.style.fontSize = '0.9rem';
+            deleteBtn.style.display = 'flex';
+            deleteBtn.style.alignItems = 'center';
+            deleteBtn.style.justifyContent = 'center';
+            deleteBtn.style.opacity = '0.6';
+            deleteBtn.style.flexShrink = '0';
+            deleteBtn.title = 'Delete this car model';
+
+            deleteBtn.addEventListener('mouseenter', function() {
+              this.style.background = '#dc3545';
+              this.style.color = '#ffffff';
+              this.style.opacity = '1';
+            });
+            deleteBtn.addEventListener('mouseleave', function() {
+              this.style.background = 'transparent';
+              this.style.color = '#dc3545';
+              this.style.opacity = '0.6';
+            });
+
+            deleteBtn.addEventListener('click', function(e) {
+              e.stopPropagation();
+              const carId = optionEl.dataset.carId;
+              const carName = optionEl.dataset.value;
+              if (carId) {
+                // Direct delete - no confirmation
+                directDeleteCarModel(carId, carName, optionEl);
+              }
+            });
+
+            optionEl.appendChild(deleteBtn);
+          }
+
+          // Hover effect for the whole option
+          optionEl.addEventListener('mouseenter', function() {
+            if (this.dataset.value !== carHiddenInput.value) {
+              this.style.background = '#f8faff';
+            }
+          });
+          optionEl.addEventListener('mouseleave', function() {
+            if (this.dataset.value !== carHiddenInput.value) {
+              this.style.background = '';
+            }
+          });
+
+          overlay.appendChild(optionEl);
+        });
+      }
+
+      // Add "Add New Car Model" option
+      const addDiv = document.createElement('div');
+      addDiv.className = 'dropdown-option add-new-option';
+      addDiv.style.padding = '10px 14px';
+      addDiv.style.fontSize = '0.9rem';
+      addDiv.style.color = '#4f8cff';
+      addDiv.style.fontWeight = '600';
+      addDiv.style.background = '#f8faff';
+      addDiv.style.borderTop = '2px solid #e2e8f0';
+      addDiv.style.cursor = 'pointer';
+      addDiv.style.transition = 'all 0.15s ease';
+      addDiv.style.minHeight = '44px';
+      addDiv.style.display = 'flex';
+      addDiv.style.alignItems = 'center';
+      addDiv.style.justifyContent = 'center';
+      addDiv.style.gap = '6px';
+      addDiv.style.borderBottom = 'none';
+      addDiv.style.position = 'sticky';
+      addDiv.style.bottom = '0';
+      addDiv.innerHTML = '➕ Add new car model...';
+
+      addDiv.addEventListener('mouseenter', function() {
+        this.style.background = '#e8f0fe';
+        this.style.color = '#2a5ab8';
+      });
+      addDiv.addEventListener('mouseleave', function() {
+        this.style.background = '#f8faff';
+        this.style.color = '#4f8cff';
       });
 
+      addDiv.addEventListener('click', function(e) {
+        e.stopPropagation();
+        closeCarDropdown();
+        newCarContainer.style.display = 'block';
+        setTimeout(() => newCarInput.focus(), 100);
+      });
+
+      overlay.appendChild(addDiv);
+
+      // Add scrollbar styles
+      const styleEl = document.createElement('style');
+      styleEl.textContent = `
+        .dropdown-overlay-container .dropdown-options-overlay::-webkit-scrollbar {
+          width: 6px;
+        }
+        .dropdown-overlay-container .dropdown-options-overlay::-webkit-scrollbar-track {
+          background: #f1f1f1;
+          border-radius: 3px;
+        }
+        .dropdown-overlay-container .dropdown-options-overlay::-webkit-scrollbar-thumb {
+          background: #4f8cff;
+          border-radius: 3px;
+        }
+        .dropdown-overlay-container .dropdown-options-overlay::-webkit-scrollbar-thumb:hover {
+          background: #3b6fd4;
+        }
+        .dropdown-overlay-container .dropdown-options-overlay .car-delete-btn {
+          flex-shrink: 0;
+        }
+        .dropdown-overlay-container .dropdown-options-overlay .car-delete-btn:hover {
+          transform: scale(1.1);
+        }
+        .dropdown-overlay-container .dropdown-options-overlay .dropdown-option:last-child {
+          border-bottom: none;
+        }
+        .dropdown-overlay-container .dropdown-options-overlay .dropdown-option {
+          justify-content: space-between;
+        }
+        .dropdown-overlay-container .dropdown-options-overlay .dropdown-option.add-new-option {
+          justify-content: center !important;
+        }
+        .dropdown-overlay-container .dropdown-options-overlay .dropdown-option-empty {
+          justify-content: center !important;
+        }
+      `;
+      overlay.appendChild(styleEl);
+
+      dropdownOverlayContainer.innerHTML = '';
       dropdownOverlayContainer.appendChild(overlay);
+      dropdownOverlayContainer.style.display = 'block';
+      dropdownOverlayContainer.style.position = 'fixed';
+      dropdownOverlayContainer.style.top = '0';
+      dropdownOverlayContainer.style.left = '0';
+      dropdownOverlayContainer.style.width = '100%';
+      dropdownOverlayContainer.style.height = '100%';
+      dropdownOverlayContainer.style.pointerEvents = 'none';
+      dropdownOverlayContainer.style.zIndex = '9999999';
+      dropdownOverlayContainer.style.overflow = 'visible !important';
 
       // Trigger show animation
       requestAnimationFrame(() => {
         overlay.classList.add('show');
+        overlay.style.pointerEvents = 'auto';
       });
     }
 
-    function closeDropdownOverlay() {
+    function showCarDropdown(query) {
+      currentCarSearchQuery = query || '';
+      const filtered = getFilteredCarOptions(query || '');
+      renderCarDropdownOverlay(filtered, query || '', carDisplay);
+    }
+
+    function closeCarDropdown() {
       const overlay = dropdownOverlayContainer.querySelector('.dropdown-options-overlay');
       if (overlay) {
         overlay.classList.remove('show');
+        overlay.style.pointerEvents = 'none';
         setTimeout(() => {
           if (overlay.parentNode) {
             overlay.remove();
           }
+          dropdownOverlayContainer.style.display = 'none';
         }, 200);
+      } else {
+        dropdownOverlayContainer.style.display = 'none';
       }
     }
 
     function selectCarOption(value, label, carId) {
-      const placeholder = carDisplay.querySelector('.dropdown-placeholder');
-      placeholder.textContent = label;
-      placeholder.style.color = '#1a1a1a';
       carHiddenInput.value = value;
       selectedCarName = value;
       selectedCarId = carId;
 
-      if (carId) {
-        deleteCarBtn.style.display = 'inline-flex';
-        deleteCarBtn.dataset.carId = carId;
-        deleteCarBtn.dataset.carName = value;
-      } else {
-        deleteCarBtn.style.display = 'none';
-      }
+      // Update the search input display
+      carSearchInput.value = label;
+      carSearchInput.style.color = '#1a1a1a';
 
       carDisplay.classList.remove('active');
+      carDropdownArrow.style.transform = 'translateY(-50%)';
+    }
+
+    // ========== CAR MODEL CRUD (Direct Delete - No Confirmation) ==========
+
+    // Direct delete car model without confirmation
+    function directDeleteCarModel(carId, carName, optionElement) {
+      if (!carId) {
+        showError('Car model ID is required');
+        return;
+      }
+
+      // Add loading state to the delete button
+      const deleteBtn = optionElement.querySelector('.car-delete-btn');
+      if (deleteBtn) {
+        deleteBtn.disabled = true;
+        deleteBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true" style="width:14px;height:14px;"></span>';
+        deleteBtn.style.opacity = '1';
+      }
+
+      // Execute delete immediately without confirmation
+      executeCarDeleteDirect(carId, carName, optionElement);
+    }
+
+    // Execute car model delete (direct version)
+    async function executeCarDeleteDirect(carId, carName, optionElement) {
+      try {
+        const response = await fetch('/car-models/delete', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+          body: new URLSearchParams({
+            id: carId
+          })
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          showSuccess(result.message);
+
+          // Remove the option from the dropdown
+          if (optionElement) {
+            optionElement.remove();
+          } else {
+            // If optionElement not provided, find and remove by car id
+            const overlay = dropdownOverlayContainer.querySelector('.dropdown-options-overlay');
+            if (overlay) {
+              const options = overlay.querySelectorAll('.dropdown-option');
+              for (let i = 0; i < options.length; i++) {
+                if (options[i].dataset.carId == carId) {
+                  options[i].remove();
+                  break;
+                }
+              }
+            }
+          }
+
+          // Also remove from the hidden PHP options container
+          const phpOptions = document.querySelectorAll('#carOptions .dropdown-option');
+          for (let i = 0; i < phpOptions.length; i++) {
+            if (phpOptions[i].dataset.carId == carId) {
+              phpOptions[i].remove();
+              break;
+            }
+          }
+
+          // If the deleted car model was selected, clear selection
+          if (selectedCarId == carId) {
+            carHiddenInput.value = '';
+            selectedCarId = null;
+            selectedCarName = '';
+            carSearchInput.value = '';
+            carSearchInput.placeholder = 'Type to search or add car model...';
+            carSearchInput.style.color = '#6b7280';
+          }
+
+          // Close dropdown and refresh if open
+          closeCarDropdown();
+
+          // If dropdown was open, refresh with current search query
+          if (dropdownOverlayContainer.style.display === 'block') {
+            const query = carSearchInput.value.trim();
+            showCarDropdown(query);
+          }
+        } else {
+          showError(result.message);
+          // Revert delete button state
+          if (optionElement) {
+            const btn = optionElement.querySelector('.car-delete-btn');
+            if (btn) {
+              btn.disabled = false;
+              btn.innerHTML = '<i class="bi bi-trash"></i>';
+              btn.style.opacity = '0.6';
+            }
+          }
+        }
+      } catch (error) {
+        showError('An error occurred while deleting the car model. Please try again.');
+        console.error('Error:', error);
+        // Revert delete button state
+        if (optionElement) {
+          const btn = optionElement.querySelector('.car-delete-btn');
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-trash"></i>';
+            btn.style.opacity = '0.6';
+          }
+        }
+      }
     }
 
     // ========== CAR MODEL EVENT LISTENERS ==========
 
+    // Click on car display to focus/search
     carDisplay.addEventListener('click', function(e) {
       e.stopPropagation();
-      const isOpen = dropdownOverlayContainer.querySelector('.dropdown-options-overlay[data-type="car"]');
-      if (isOpen) {
-        closeDropdownOverlay();
-        this.classList.remove('active');
+      // Don't toggle if clicking on delete button or inside new car container
+      if (e.target.closest('.car-delete-btn') || e.target.closest('.new-car-container')) {
         return;
       }
 
-      closeDropdownOverlay();
-      carOptionsData = buildCarOptions();
-      renderDropdownOverlay(carOptionsData, carHiddenInput.value, 'car', this);
+      const isOpen = dropdownOverlayContainer.querySelector('.dropdown-options-overlay[data-type="car"]');
+      if (isOpen) {
+        closeCarDropdown();
+        this.classList.remove('active');
+        carDropdownArrow.style.transform = 'translateY(-50%)';
+        return;
+      }
+
+      // Focus the search input
+      carSearchInput.focus();
+
+      // Show dropdown with current search query
+      const query = carSearchInput.value.trim();
+      showCarDropdown(query);
       this.classList.add('active');
+      carDropdownArrow.style.transform = 'translateY(-50%) rotate(180deg)';
     });
 
-    // ========== CLOSE DROPDOWN ON OUTSIDE CLICK ==========
+    // Car search input events
+    carSearchInput.addEventListener('input', function() {
+      if (this.value.trim()) {
+        showCarDropdown(this.value);
+        carDisplay.classList.add('active');
+        carDropdownArrow.style.transform = 'translateY(-50%) rotate(180deg)';
+      } else {
+        // When input is empty, show all car models
+        showCarDropdown('');
+        carDisplay.classList.add('active');
+        carDropdownArrow.style.transform = 'translateY(-50%) rotate(180deg)';
+      }
+    });
 
+    carSearchInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const value = this.value.trim();
+        if (value) {
+          // Check if the value matches an existing car model
+          const matchedOptions = getFilteredCarOptions(value);
+          if (matchedOptions.length > 0) {
+            // Select the first match
+            const firstMatch = matchedOptions[0];
+            selectCarOption(firstMatch.value, firstMatch.label, firstMatch.carId);
+            closeCarDropdown();
+            this.value = firstMatch.label;
+            this.style.color = '#1a1a1a';
+            carDisplay.classList.remove('active');
+            carDropdownArrow.style.transform = 'translateY(-50%)';
+          } else {
+            // No match found - show add new car model container
+            closeCarDropdown();
+            newCarContainer.style.display = 'block';
+            newCarInput.value = value;
+            setTimeout(() => newCarInput.focus(), 100);
+          }
+        }
+      }
+      if (e.key === 'Escape') {
+        closeCarDropdown();
+        this.blur();
+        carDisplay.classList.remove('active');
+        carDropdownArrow.style.transform = 'translateY(-50%)';
+      }
+      // Show dropdown on arrow down
+      if (e.key === 'ArrowDown' && dropdownOverlayContainer.style.display !== 'block') {
+        e.preventDefault();
+        showCarDropdown(this.value);
+        carDisplay.classList.add('active');
+        carDropdownArrow.style.transform = 'translateY(-50%) rotate(180deg)';
+      }
+    });
+
+    // Close dropdown when clicking outside
     document.addEventListener('click', function(e) {
-      const overlay = dropdownOverlayContainer.querySelector('.dropdown-options-overlay');
-      if (overlay) {
-        const isClickInside = overlay.contains(e.target);
-        const isClickOnDisplay = e.target.closest('.custom-dropdown-display');
-        if (!isClickInside && !isClickOnDisplay) {
-          closeDropdownOverlay();
-          document.querySelectorAll('.custom-dropdown-display.active').forEach(el => {
-            el.classList.remove('active');
-          });
+      const wrapper = document.querySelector('.car-input-wrapper');
+      const overlay = document.getElementById('dropdownOverlayContainer');
+      const newCarContainerEl = document.querySelector('.new-car-container');
+
+      if (wrapper && !wrapper.contains(e.target) && overlay) {
+        closeCarDropdown();
+        carDisplay.classList.remove('active');
+        carDropdownArrow.style.transform = 'translateY(-50%)';
+      }
+
+      // Don't close new car container if clicking inside it
+      if (newCarContainerEl && !newCarContainerEl.contains(e.target) && !wrapper.contains(e.target)) {
+        if (!wrapper.contains(e.target)) {
+          // Don't auto-close if there's a value in the input
         }
       }
     });
 
-    // ========== CLOSE DROPDOWN ON ESC ==========
-
-    document.addEventListener('keydown', function(e) {
-      if (e.key === 'Escape') {
-        closeDropdownOverlay();
-        document.querySelectorAll('.custom-dropdown-display.active').forEach(el => {
-          el.classList.remove('active');
-        });
-      }
-    });
-
-    // ========== CLOSE DROPDOWN ON SCROLL ==========
-
+    // Handle scroll to close dropdown
     document.addEventListener('scroll', function() {
-      closeDropdownOverlay();
-      document.querySelectorAll('.custom-dropdown-display.active').forEach(el => {
-        el.classList.remove('active');
-      });
+      closeCarDropdown();
+      carDisplay.classList.remove('active');
+      carDropdownArrow.style.transform = 'translateY(-50%)';
     }, {
       passive: true
     });
 
-    // ========== CAR MODEL CRUD ==========
+    // Handle window resize to reposition dropdown
+    let carResizeTimeout;
+    window.addEventListener('resize', function() {
+      clearTimeout(carResizeTimeout);
+      carResizeTimeout = setTimeout(function() {
+        if (dropdownOverlayContainer.style.display === 'block') {
+          const query = carSearchInput.value.trim();
+          showCarDropdown(query);
+        }
+      }, 200);
+    });
+
+    // ========== CLOSE DROPDOWN ON ESC (global) ==========
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        closeCarDropdown();
+        carDisplay.classList.remove('active');
+        carDropdownArrow.style.transform = 'translateY(-50%)';
+      }
+    });
+
+    // ========== CAR MODEL CRUD (Add New) ==========
 
     cancelCarBtn.addEventListener('click', function() {
       newCarContainer.style.display = 'none';
       newCarInput.value = '';
-      deleteCarBtn.style.display = 'none';
-      const placeholder = carDisplay.querySelector('.dropdown-placeholder');
       if (!carHiddenInput.value) {
-        placeholder.textContent = 'Select or add car model...';
-        placeholder.style.color = '#6b7280';
+        carSearchInput.value = '';
+        carSearchInput.placeholder = 'Type to search or add car model...';
+        carSearchInput.style.color = '#6b7280';
       }
     });
 
@@ -921,6 +1533,8 @@
         if (result.success) {
           if (result.exists) {
             showInfo(`Car model "${carName}" already exists`);
+            // Select the existing car model
+            selectCarOption(carName, carName, result.carModel.id);
           } else {
             const phpOptionsContainer = document.querySelector('#carOptions .dropdown-options-scroll');
             const newOption = document.createElement('div');
@@ -931,11 +1545,12 @@
             const addNewOption = phpOptionsContainer.querySelector('.add-new-option');
             phpOptionsContainer.insertBefore(newOption, addNewOption);
             showSuccess(`Car model "${carName}" added successfully`);
+            selectCarOption(carName, carName, result.carModel.id);
           }
-
-          selectCarOption(carName, carName, result.carModel ? result.carModel.id : null);
           newCarContainer.style.display = 'none';
           newCarInput.value = '';
+
+          // The selectCarOption function already updates the search input
         } else {
           showError(result.message);
         }
@@ -960,62 +1575,6 @@
         cancelCarBtn.click();
       }
     });
-
-    deleteCarBtn.addEventListener('click', function() {
-      const carId = this.dataset.carId;
-      const carName = this.dataset.carName;
-      if (!carId) {
-        showError('No car model selected');
-        return;
-      }
-      executeCarDelete(carId, carName);
-    });
-
-    async function executeCarDelete(carId, carName) {
-      deleteCarBtn.disabled = true;
-      const originalBtnHtml = deleteCarBtn.innerHTML;
-      deleteCarBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Deleting...';
-
-      try {
-        const response = await fetch('/car-models/delete', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-          },
-          body: new URLSearchParams({
-            id: carId
-          })
-        });
-
-        const result = await response.json();
-
-        if (result.success) {
-          showSuccess(result.message);
-          const options = document.querySelectorAll('#carOptions .dropdown-option');
-          for (let i = 0; i < options.length; i++) {
-            if (options[i].dataset.carId == carId) {
-              options[i].remove();
-              break;
-            }
-          }
-          carHiddenInput.value = '';
-          selectedCarId = null;
-          selectedCarName = '';
-          const placeholder = carDisplay.querySelector('.dropdown-placeholder');
-          placeholder.textContent = 'Select or add car model...';
-          placeholder.style.color = '#6b7280';
-          deleteCarBtn.style.display = 'none';
-        } else {
-          showError(result.message);
-        }
-      } catch (error) {
-        showError('An error occurred while deleting the car model. Please try again.');
-        console.error('Error:', error);
-      } finally {
-        deleteCarBtn.disabled = false;
-        deleteCarBtn.innerHTML = originalBtnHtml;
-      }
-    }
 
     // ========== STATUS AND COMPLETION FIELDS ==========
 
@@ -2157,10 +2716,9 @@
       carHiddenInput.value = '';
       selectedCarId = null;
       selectedCarName = '';
-      const carPlaceholder = carDisplay.querySelector('.dropdown-placeholder');
-      carPlaceholder.textContent = 'Select or add car model...';
-      carPlaceholder.style.color = '#6b7280';
-      deleteCarBtn.style.display = 'none';
+      carSearchInput.value = '';
+      carSearchInput.placeholder = 'Type to search or add car model...';
+      carSearchInput.style.color = '#6b7280';
 
       document.getElementById('amount').value = '';
       document.getElementById('bay').value = '';
@@ -2173,7 +2731,6 @@
 
       newCarContainer.style.display = 'none';
       newCarInput.value = '';
-      deleteCarBtn.disabled = false;
 
       const today = new Date();
       document.getElementById('date_in').value = today.toISOString().split('T')[0];
@@ -2490,10 +3047,12 @@
     // Reset form when modal is hidden
     modalElement.addEventListener('hidden.bs.modal', function() {
       resetForm();
-      closeDropdownOverlay();
+      closeCarDropdown();
       hideServiceDropdown();
       newServiceContainer.style.display = 'none';
       newServiceInput.value = '';
+      carDisplay.classList.remove('active');
+      carDropdownArrow.style.transform = 'translateY(-50%)';
     });
 
     // Modal animation setup
