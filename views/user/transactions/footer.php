@@ -1938,6 +1938,24 @@
     // Export option cards
     const exportCards = document.querySelectorAll('.export-option-card');
 
+    // Helper function to format services array for export
+    function formatServicesForExport(services) {
+      if (!services) return '';
+      if (Array.isArray(services)) {
+        return services.join(', ');
+      }
+      // If it's a string, try to parse it
+      try {
+        const parsed = JSON.parse(services);
+        if (Array.isArray(parsed)) {
+          return parsed.join(', ');
+        }
+        return services;
+      } catch (e) {
+        return services;
+      }
+    }
+
     // Get transaction count
     function updateExportCount() {
       const rows = tableBody.querySelectorAll('tr');
@@ -1996,12 +2014,25 @@
 
         for (let i = 0; i < cells.length - 1 && i < headers.length; i++) {
           let cellContent = cells[i].textContent.trim();
+          // If it's the Services column (index 1), get the service tags
+          if (i === 1) {
+            const serviceTags = cells[i].querySelectorAll('.service-tag');
+            if (serviceTags.length > 0) {
+              const serviceNames = [];
+              serviceTags.forEach(tag => {
+                serviceNames.push(tag.textContent.trim());
+              });
+              cellContent = serviceNames.join(', ');
+            } else {
+              cellContent = '';
+            }
+          }
           // If it's the Amount column (index 2), remove ₱ symbol
-          if (i === 2) {
+          else if (i === 2) {
             cellContent = cellContent.replace(/[₱,]/g, '').trim();
           }
           // If it's Status or Paid columns (indices 9 and 10), get the text from badge
-          if (i === 9 || i === 10) {
+          else if (i === 9 || i === 10) {
             const badge = cells[i].querySelector('.badge');
             if (badge) {
               cellContent = badge.textContent.trim();
@@ -2069,9 +2100,15 @@
         const headers = ['Service Code', 'Services', 'Amount', 'Bay', 'Car Model', 'Date In', 'Time In', 'Date Completed', 'Time Completed', 'Status', 'Paid'];
         const excelData = [headers];
         data.forEach(item => {
+          // Ensure Services is properly formatted
+          let servicesValue = item['Services'] || '';
+          // If it's still an array (shouldn't be, but just in case)
+          if (Array.isArray(servicesValue)) {
+            servicesValue = servicesValue.join(', ');
+          }
           excelData.push([
             item['Service Code'] || '-',
-            item['Services'] || '',
+            servicesValue,
             parseFloat(item['Amount'] || 0),
             item['Bay'] || '',
             item['Car Model'] || '',
@@ -2093,7 +2130,7 @@
             wch: 18
           }, // Service Code
           {
-            wch: 35
+            wch: 40
           }, // Services
           {
             wch: 15
@@ -2142,9 +2179,13 @@
       let csvContent = headers.join(',') + '\n';
 
       data.forEach(item => {
+        let servicesValue = item['Services'] || '';
+        if (Array.isArray(servicesValue)) {
+          servicesValue = servicesValue.join(', ');
+        }
         const row = [
           `"${item['Service Code'] || '-'}"`,
-          `"${item['Services'] || ''}"`,
+          `"${servicesValue}"`,
           item['Amount'] || 0,
           `"${item['Bay'] || ''}"`,
           `"${item['Car Model'] || ''}"`,
@@ -2219,21 +2260,27 @@
         doc.text(`Generated on: ${new Date().toLocaleString()}`, 14, 22);
 
         // Prepare data for the table
-        const headers = ['Service Code', 'Services', 'Amount (₱)', 'Bay', 'Car Model', 'Date In', 'Time In', 'Date Completed', 'Time Completed', 'Status', 'Paid'];
+        const headers = ['Service Code', 'Services', 'Amount', 'Bay', 'Car Model', 'Date In', 'Time In', 'Date Completed', 'Time Completed', 'Status', 'Paid'];
 
-        const rows = data.map(item => [
-          item['Service Code'] || '-',
-          item['Services'] || '',
-          item['Amount'] || '0.00',
-          item['Bay'] || '',
-          item['Car Model'] || '',
-          item['Date In'] || '',
-          item['Time In'] || '',
-          item['Date Completed'] || '-',
-          item['Time Completed'] || '-',
-          item['Status'] || '',
-          item['Paid'] || ''
-        ]);
+        const rows = data.map(item => {
+          let servicesValue = item['Services'] || '';
+          if (Array.isArray(servicesValue)) {
+            servicesValue = servicesValue.join(', ');
+          }
+          return [
+            item['Service Code'] || '-',
+            servicesValue,
+            item['Amount'] || '0.00',
+            item['Bay'] || '',
+            item['Car Model'] || '',
+            item['Date In'] || '',
+            item['Time In'] || '',
+            item['Date Completed'] || '-',
+            item['Time Completed'] || '-',
+            item['Status'] || '',
+            item['Paid'] || ''
+          ];
+        });
 
         // Generate table
         doc.autoTable({
@@ -2258,8 +2305,8 @@
               cellWidth: 20
             }, // Service Code
             1: {
-              cellWidth: 35
-            }, // Services
+              cellWidth: 45
+            }, // Services - wider
             2: {
               cellWidth: 18
             }, // Amount
@@ -2358,12 +2405,16 @@
       `;
 
       data.forEach(item => {
+        let servicesValue = item['Services'] || '';
+        if (Array.isArray(servicesValue)) {
+          servicesValue = servicesValue.join(', ');
+        }
         const statusClass = (item['Status'] || '').toLowerCase().replace(' ', '-');
         const paidClass = (item['Paid'] || '').toLowerCase();
         tableHtml += `
           <tr>
             <td><span class="service-code">${item['Service Code'] || '-'}</span></td>
-            <td>${item['Services'] || ''}</td>
+            <td>${servicesValue}</td>
             <td class="amount">₱${item['Amount'] || '0.00'}</td>
             <td>${item['Bay'] || ''}</td>
             <td>${item['Car Model'] || ''}</td>
