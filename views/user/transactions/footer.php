@@ -1623,6 +1623,36 @@
       }
     }
 
+    // ========== TABLE SORTING FUNCTION ==========
+
+    function sortTableRows() {
+      const rows = Array.from(tableBody.querySelectorAll('tr'));
+      // Filter out the empty message row if present
+      const dataRows = rows.filter(row => !row.querySelector('td[colspan="11"]'));
+
+      if (dataRows.length === 0) return;
+
+      // Sort rows by date_in (descending) and then by time_in (descending)
+      dataRows.sort((a, b) => {
+        const dateA = a.dataset.dateIn || '';
+        const dateB = b.dataset.dateIn || '';
+        const timeA = a.dataset.timeIn || '';
+        const timeB = b.dataset.timeIn || '';
+
+        // Compare dates first
+        if (dateA !== dateB) {
+          return dateB.localeCompare(dateA); // Descending
+        }
+        // If dates are equal, compare times
+        return timeB.localeCompare(timeA); // Descending
+      });
+
+      // Re-append rows in sorted order
+      dataRows.forEach(row => {
+        tableBody.appendChild(row);
+      });
+    }
+
     // Update table with filtered data
     function updateTable(transactions) {
       // Clear table body
@@ -1644,6 +1674,9 @@
       transactions.forEach((transaction, index) => {
         const row = document.createElement('tr');
         row.dataset.id = transaction.id;
+        // Store raw date/time for sorting (use the original format from database)
+        row.dataset.dateIn = transaction.date_in_raw || transaction.date_in;
+        row.dataset.timeIn = transaction.time_in_raw || transaction.time_in;
         row.style.opacity = '0';
         row.style.transform = 'translateY(-20px)';
         row.style.transition = 'all 0.3s ease';
@@ -1699,6 +1732,9 @@
         row.style.opacity = '1';
         row.style.transform = 'translateY(0)';
       });
+
+      // Ensure rows are sorted after rendering
+      sortTableRows();
     }
 
     // Get status badge HTML
@@ -1829,6 +1865,8 @@
 
       const row = document.createElement('tr');
       row.dataset.id = transaction.id;
+      row.dataset.dateIn = transaction.date_in_raw || transaction.date_in;
+      row.dataset.timeIn = transaction.time_in_raw || transaction.time_in;
       row.style.opacity = '0';
       row.style.transform = 'translateY(-20px)';
       row.style.transition = 'all 0.3s ease';
@@ -1885,6 +1923,9 @@
       row.style.opacity = '1';
       row.style.transform = 'translateY(0)';
 
+      // Sort the table rows
+      sortTableRows();
+
       return row;
     }
 
@@ -1914,12 +1955,19 @@
           cells[8].innerHTML = getStatusBadge(transaction.status);
           cells[9].innerHTML = getPaidBadge(transaction.paid);
 
+          // Update sorting data attributes
+          existingRow.dataset.dateIn = transaction.date_in_raw || transaction.date_in;
+          existingRow.dataset.timeIn = transaction.time_in_raw || transaction.time_in;
+
           // Highlight the updated row
           existingRow.style.transition = 'all 0.3s ease';
           existingRow.style.backgroundColor = '#d4edda';
           setTimeout(() => {
             existingRow.style.backgroundColor = '';
           }, 2000);
+
+          // Re-sort the table
+          sortTableRows();
         }
         return true;
       }
@@ -2160,8 +2208,32 @@
       }
 
       document.getElementById('bay').value = transaction.bay;
-      document.getElementById('date_in').value = formatDateForInput(transaction.date_in);
-      document.getElementById('time_in').value = formatTimeForInput(transaction.time_in);
+
+      // Handle date_in - try to parse from various formats
+      let dateInValue = transaction.date_in;
+      if (dateInValue) {
+        // If it's already in YYYY-MM-DD format, use it directly
+        if (dateInValue.match(/^\d{4}-\d{2}-\d{2}$/)) {
+          document.getElementById('date_in').value = dateInValue;
+        } else {
+          // Try to parse and format
+          const formatted = formatDateForInput(dateInValue);
+          document.getElementById('date_in').value = formatted;
+        }
+      }
+
+      // Handle time_in
+      let timeInValue = transaction.time_in;
+      if (timeInValue) {
+        // If it's already in HH:MM format, use it directly
+        if (timeInValue.match(/^\d{2}:\d{2}$/)) {
+          document.getElementById('time_in').value = timeInValue;
+        } else {
+          const formatted = formatTimeForInput(timeInValue);
+          document.getElementById('time_in').value = formatted;
+        }
+      }
+
       document.getElementById('status').value = transaction.status;
       document.getElementById('paid').value = transaction.paid || 'No';
 
@@ -2169,7 +2241,8 @@
       if (transaction.status === 'Completed') {
         // If transaction has date_completed and time_completed, use them
         if (transaction.date_completed && transaction.date_completed !== '-') {
-          document.getElementById('date_completed').value = formatDateForInput(transaction.date_completed);
+          const formatted = formatDateForInput(transaction.date_completed);
+          document.getElementById('date_completed').value = formatted;
         } else {
           // Otherwise set to current date
           const now = new Date();
@@ -2180,7 +2253,8 @@
         }
 
         if (transaction.time_completed && transaction.time_completed !== '-') {
-          timeCompletedInput.value = formatTimeForInput(transaction.time_completed);
+          const formatted = formatTimeForInput(transaction.time_completed);
+          timeCompletedInput.value = formatted;
         } else {
           // Otherwise set to current time
           const now = new Date();
@@ -2347,14 +2421,18 @@
             serviceNames.push(tag.textContent.trim());
           });
 
+          // Get raw date/time from row data attributes if available
+          const dateInRaw = row.dataset.dateIn || cells[4].textContent.trim();
+          const timeInRaw = row.dataset.timeIn || cells[5].textContent.trim();
+
           const transaction = {
             id: id,
             services: serviceNames,
             amount: cells[1].textContent.trim(),
             bay: cells[2].textContent.trim(),
             car_model: cells[3].textContent.trim(),
-            date_in: cells[4].textContent.trim(),
-            time_in: cells[5].textContent.trim(),
+            date_in: dateInRaw,
+            time_in: timeInRaw,
             date_completed: cells[6].textContent.trim(),
             time_completed: cells[7].textContent.trim(),
             status: cells[8].textContent.trim(),
