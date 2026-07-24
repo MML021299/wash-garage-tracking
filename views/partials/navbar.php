@@ -136,7 +136,7 @@
       </button>
 
       <!-- Brand / Competitions label -->
-      <a href="#" class="navbar-competitions">
+      <a href="/home" class="navbar-competitions">
         <i class="bi bi-droplet"></i>
         <span>Wash Garage</span>
       </a>

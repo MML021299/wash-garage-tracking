@@ -37,6 +37,7 @@
     border-radius: 1rem !important;
     box-shadow: 0 4px 16px rgba(0, 50, 80, 0.06) !important;
     transition: transform 0.2s ease, box-shadow 0.2s ease;
+    cursor: pointer;
   }
 
   .card:hover {
@@ -55,5 +56,15 @@
 
   .card-text {
     margin-bottom: 0;
+  }
+
+  /* Ensure the anchor tag doesn't affect card styling */
+  a.text-decoration-none {
+    display: block;
+    height: 100%;
+  }
+
+  a.text-decoration-none .card {
+    height: 100%;
   }
 </style>

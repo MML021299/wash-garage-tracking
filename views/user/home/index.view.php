@@ -17,20 +17,24 @@ require base_path('views/user/home/styles.php');
         <!-- Placeholder cards for demo -->
         <div class="row g-3 mt-2">
           <div class="col-md-6 col-lg-4">
-            <div class="card border-0 shadow-sm h-100">
-              <div class="card-body">
-                <h5 class="card-title text-primary"><i class="bi bi-receipt me-2"></i>Transactions</h5>
-                <p class="card-text text-muted small">View and manage all your carwash transactions.</p>
+            <a href="/transactions" class="text-decoration-none">
+              <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                  <h5 class="card-title text-primary"><i class="bi bi-receipt me-2"></i>Transactions</h5>
+                  <p class="card-text text-muted small">View and manage all your carwash transactions.</p>
+                </div>
               </div>
-            </div>
+            </a>
           </div>
           <div class="col-md-6 col-lg-4">
-            <div class="card border-0 shadow-sm h-100">
-              <div class="card-body">
-                <h5 class="card-title text-success"><i class="bi bi-graph-up-arrow me-2"></i>Analytics</h5>
-                <p class="card-text text-muted small">Track your business performance and insights.</p>
+            <a href="/analytics" class="text-decoration-none">
+              <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                  <h5 class="card-title text-success"><i class="bi bi-graph-up-arrow me-2"></i>Analytics</h5>
+                  <p class="card-text text-muted small">Track your business performance and insights.</p>
+                </div>
               </div>
-            </div>
+            </a>
           </div>
         </div>
       </div>
