@@ -364,7 +364,7 @@ require base_path('views/user/transactions/styles.php');
 
   <!-- Export Modal -->
   <div class="modal fade" id="exportModal" tabindex="-1" aria-labelledby="exportModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header" style="background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%); border-bottom: 1px solid rgba(34, 197, 94, 0.15);">
           <h5 class="modal-title" id="exportModalLabel">
@@ -373,40 +373,66 @@ require base_path('views/user/transactions/styles.php');
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body">
-          <div class="text-center mb-4">
-            <div style="font-size: 3rem; color: #22c55e;">
-              <i class="bi bi-file-earmark-spreadsheet"></i>
+          <!-- Export Options -->
+          <div id="exportOptionsContainer">
+            <div class="text-center mb-4">
+              <div style="font-size: 3rem; color: #22c55e;">
+                <i class="bi bi-file-earmark-spreadsheet"></i>
+              </div>
+              <p class="text-muted mt-2">Choose the export format for your transactions data.</p>
             </div>
-            <p class="text-muted mt-2">Choose the export format for your transactions data.</p>
-          </div>
-          <div class="row g-3">
-            <div class="col-6">
-              <div class="export-option-card" data-format="excel">
-                <div class="text-center p-3">
-                  <div style="font-size: 2.5rem; color: #217346;">
-                    <i class="bi bi-file-earmark-excel"></i>
+            <div class="row g-3">
+              <div class="col-6">
+                <div class="export-option-card" data-format="excel">
+                  <div class="text-center p-3">
+                    <div style="font-size: 2.5rem; color: #217346;">
+                      <i class="bi bi-file-earmark-excel"></i>
+                    </div>
+                    <h6 class="mt-2 mb-0">Excel</h6>
+                    <small class="text-muted">.xlsx format</small>
                   </div>
-                  <h6 class="mt-2 mb-0">Excel</h6>
-                  <small class="text-muted">.xlsx format</small>
+                </div>
+              </div>
+              <div class="col-6">
+                <div class="export-option-card" data-format="pdf">
+                  <div class="text-center p-3">
+                    <div style="font-size: 2.5rem; color: #dc3545;">
+                      <i class="bi bi-file-earmark-pdf"></i>
+                    </div>
+                    <h6 class="mt-2 mb-0">PDF</h6>
+                    <small class="text-muted">.pdf format</small>
+                  </div>
                 </div>
               </div>
             </div>
-            <div class="col-6">
-              <div class="export-option-card" data-format="pdf">
-                <div class="text-center p-3">
-                  <div style="font-size: 2.5rem; color: #dc3545;">
-                    <i class="bi bi-file-earmark-pdf"></i>
-                  </div>
-                  <h6 class="mt-2 mb-0">PDF</h6>
-                  <small class="text-muted">.pdf format</small>
-                </div>
+            <div class="mt-3">
+              <div class="alert alert-info" role="alert">
+                <i class="bi bi-info-circle me-2"></i>
+                Exporting <span id="exportCount">all</span> transactions (excluding Actions column).
               </div>
             </div>
           </div>
-          <div class="mt-3">
-            <div class="alert alert-info" role="alert">
-              <i class="bi bi-info-circle me-2"></i>
-              Exporting <span id="exportCount">all</span> transactions (excluding Actions column).
+
+          <!-- Preview Container -->
+          <div id="exportPreviewContainer" style="display: none;">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h6 class="mb-0">
+                <i class="bi bi-eye me-2"></i> Preview - <span id="previewFormatLabel">Excel</span>
+              </h6>
+              <button type="button" class="btn btn-sm btn-outline-secondary" id="backToOptionsBtn">
+                <i class="bi bi-arrow-left me-1"></i> Back
+              </button>
+            </div>
+            <div class="export-preview-wrapper">
+              <div id="exportPreviewContent" class="export-preview-content">
+                <!-- Preview content will be loaded here -->
+                <div class="text-center py-5">
+                  <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading preview...</span>
+                  </div>
+                  <p class="text-muted mt-2">Generating preview...</p>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -415,7 +441,7 @@ require base_path('views/user/transactions/styles.php');
             <i class="bi bi-x me-1"></i> Cancel
           </button>
           <button type="button" class="btn btn-success" id="confirmExportBtn" disabled>
-            <i class="bi bi-download me-1"></i> Export
+            <i class="bi bi-download me-1"></i> Download
           </button>
         </div>
       </div>

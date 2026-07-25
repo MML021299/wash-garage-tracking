@@ -1923,159 +1923,7 @@
     const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
     let pendingDeleteId = null;
 
-    // ========== EXPORT FUNCTIONALITY ==========
-    const exportBtn = document.getElementById('exportBtn');
-    const exportModalElement = document.getElementById('exportModal');
-    const exportModal = new bootstrap.Modal(exportModalElement, {
-      backdrop: 'static',
-      keyboard: true,
-      focus: true
-    });
-    const confirmExportBtn = document.getElementById('confirmExportBtn');
-    const exportCount = document.getElementById('exportCount');
-    let selectedExportFormat = null;
-
-    // Export option cards
-    const exportCards = document.querySelectorAll('.export-option-card');
-
-    // Helper function to format services array for export
-    function formatServicesForExport(services) {
-      if (!services) return '';
-      if (Array.isArray(services)) {
-        return services.join(', ');
-      }
-      // If it's a string, try to parse it
-      try {
-        const parsed = JSON.parse(services);
-        if (Array.isArray(parsed)) {
-          return parsed.join(', ');
-        }
-        return services;
-      } catch (e) {
-        return services;
-      }
-    }
-
-    // Get transaction count
-    function updateExportCount() {
-      const rows = tableBody.querySelectorAll('tr');
-      const hasEmptyMessage = rows.length === 1 && rows[0].querySelector('td[colspan="12"]');
-      const actualCount = hasEmptyMessage ? 0 : rows.length;
-      exportCount.textContent = actualCount > 0 ? `${actualCount} ` : '0 ';
-      return actualCount;
-    }
-
-    // Open export modal
-    exportBtn.addEventListener('click', function() {
-      selectedExportFormat = null;
-      confirmExportBtn.disabled = true;
-      exportCards.forEach(card => card.classList.remove('selected'));
-      updateExportCount();
-      exportModal.show();
-    });
-
-    // Handle export option card selection
-    exportCards.forEach(card => {
-      card.addEventListener('click', function() {
-        exportCards.forEach(c => c.classList.remove('selected'));
-        this.classList.add('selected');
-        selectedExportFormat = this.dataset.format;
-        confirmExportBtn.disabled = false;
-      });
-    });
-
-    // Handle export confirmation
-    confirmExportBtn.addEventListener('click', function() {
-      if (!selectedExportFormat) {
-        showError('Please select an export format');
-        return;
-      }
-
-      // Get all transaction data from the table (excluding actions column)
-      const rows = tableBody.querySelectorAll('tr');
-      const hasEmptyMessage = rows.length === 1 && rows[0].querySelector('td[colspan="12"]');
-
-      if (hasEmptyMessage || rows.length === 0) {
-        showError('No transactions to export');
-        return;
-      }
-
-      // Collect data from table
-      const transactions = [];
-      rows.forEach(row => {
-        const cells = row.querySelectorAll('td');
-        // Skip if it's the empty message row
-        if (cells.length === 1 && cells[0].getAttribute('colspan')) {
-          return;
-        }
-        // Get all cells except the last one (Actions column)
-        const transactionData = {};
-        const headers = ['Service Code', 'Services', 'Amount', 'Bay', 'Car Model', 'Date In', 'Time In', 'Date Completed', 'Time Completed', 'Status', 'Paid'];
-
-        for (let i = 0; i < cells.length - 1 && i < headers.length; i++) {
-          let cellContent = cells[i].textContent.trim();
-          // If it's the Services column (index 1), get the service tags
-          if (i === 1) {
-            const serviceTags = cells[i].querySelectorAll('.service-tag');
-            if (serviceTags.length > 0) {
-              const serviceNames = [];
-              serviceTags.forEach(tag => {
-                serviceNames.push(tag.textContent.trim());
-              });
-              cellContent = serviceNames.join(', ');
-            } else {
-              cellContent = '';
-            }
-          }
-          // If it's the Amount column (index 2), remove ₱ symbol
-          else if (i === 2) {
-            cellContent = cellContent.replace(/[₱,]/g, '').trim();
-          }
-          // If it's Status or Paid columns (indices 9 and 10), get the text from badge
-          else if (i === 9 || i === 10) {
-            const badge = cells[i].querySelector('.badge');
-            if (badge) {
-              cellContent = badge.textContent.trim();
-            }
-          }
-          transactionData[headers[i]] = cellContent;
-        }
-        if (Object.keys(transactionData).length > 0) {
-          transactions.push(transactionData);
-        }
-      });
-
-      if (transactions.length === 0) {
-        showError('No transactions to export');
-        return;
-      }
-
-      // Disable button and show loading state
-      confirmExportBtn.disabled = true;
-      const originalBtnHtml = confirmExportBtn.innerHTML;
-      confirmExportBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Generating...';
-
-      // Determine export type and call the appropriate function
-      setTimeout(() => {
-        try {
-          if (selectedExportFormat === 'excel') {
-            exportToExcel(transactions);
-          } else if (selectedExportFormat === 'pdf') {
-            exportToPDF(transactions);
-          }
-          exportModal.hide();
-          showSuccess(`Successfully exported ${transactions.length} transactions as ${selectedExportFormat.toUpperCase()}`);
-        } catch (error) {
-          console.error('Export error:', error);
-          showError('An error occurred during export. Please try again.');
-        } finally {
-          confirmExportBtn.disabled = false;
-          confirmExportBtn.innerHTML = originalBtnHtml;
-        }
-      }, 500);
-    });
-
-    // Export to Excel using SheetJS (xlsx)
+    // ========== EXPORT TO EXCEL FUNCTION ==========
     function exportToExcel(data) {
       // Include SheetJS library dynamically
       const script = document.createElement('script');
@@ -2213,7 +2061,7 @@
       URL.revokeObjectURL(url);
     }
 
-    // Export to PDF using jsPDF with proper formatting
+    // ========== EXPORT TO PDF FUNCTION ==========
     function exportToPDF(data) {
       // Include jsPDF and autoTable libraries dynamically
       const script1 = document.createElement('script');
@@ -2451,19 +2299,473 @@
       printWindow.document.close();
     }
 
+    // ========== EXPORT FUNCTIONALITY WITH PREVIEW ==========
+    const exportBtn = document.getElementById('exportBtn');
+    const exportModalElement = document.getElementById('exportModal');
+    const exportModal = new bootstrap.Modal(exportModalElement, {
+      backdrop: 'static',
+      keyboard: true,
+      focus: true
+    });
+    const confirmExportBtn = document.getElementById('confirmExportBtn');
+    const exportCount = document.getElementById('exportCount');
+    const exportOptionsContainer = document.getElementById('exportOptionsContainer');
+    const exportPreviewContainer = document.getElementById('exportPreviewContainer');
+    const exportPreviewContent = document.getElementById('exportPreviewContent');
+    const previewFormatLabel = document.getElementById('previewFormatLabel');
+    const backToOptionsBtn = document.getElementById('backToOptionsBtn');
+    let selectedExportFormat = null;
+    let currentPreviewData = null;
+    let currentTransactionsData = [];
+
+    // Export option cards
+    const exportCards = document.querySelectorAll('.export-option-card');
+
+    // Helper function to format services array for export
+    function formatServicesForExport(services) {
+      if (!services) return '';
+      if (Array.isArray(services)) {
+        return services.join(', ');
+      }
+      // If it's a string, try to parse it
+      try {
+        const parsed = JSON.parse(services);
+        if (Array.isArray(parsed)) {
+          return parsed.join(', ');
+        }
+        return services;
+      } catch (e) {
+        return services;
+      }
+    }
+
+    // Get transaction count
+    function updateExportCount() {
+      const rows = tableBody.querySelectorAll('tr');
+      const hasEmptyMessage = rows.length === 1 && rows[0].querySelector('td[colspan="12"]');
+      const actualCount = hasEmptyMessage ? 0 : rows.length;
+      exportCount.textContent = actualCount > 0 ? `${actualCount} ` : '0 ';
+      return actualCount;
+    }
+
+    // Open export modal
+    exportBtn.addEventListener('click', function() {
+      selectedExportFormat = null;
+      confirmExportBtn.disabled = true;
+      confirmExportBtn.innerHTML = '<i class="bi bi-download me-1"></i> Download';
+      exportCards.forEach(card => card.classList.remove('selected'));
+      updateExportCount();
+      // Reset to options view
+      showExportOptionsView();
+      exportModal.show();
+    });
+
+    // Handle export option card selection
+    exportCards.forEach(card => {
+      card.addEventListener('click', function() {
+        exportCards.forEach(c => c.classList.remove('selected'));
+        this.classList.add('selected');
+        selectedExportFormat = this.dataset.format;
+        // Generate preview
+        generatePreview(selectedExportFormat);
+      });
+    });
+
+    // Generate preview
+    function generatePreview(format) {
+      // Show preview container, hide options
+      exportOptionsContainer.style.display = 'none';
+      exportPreviewContainer.style.display = 'block';
+
+      // Update label
+      previewFormatLabel.textContent = format === 'excel' ? 'Excel (.xlsx)' : 'PDF (.pdf)';
+
+      // Show loading state
+      exportPreviewContent.innerHTML = `
+        <div class="text-center py-5">
+          <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading preview...</span>
+          </div>
+          <p class="text-muted mt-2">Generating preview...</p>
+        </div>
+      `;
+
+      // Get data
+      const rows = tableBody.querySelectorAll('tr');
+      const hasEmptyMessage = rows.length === 1 && rows[0].querySelector('td[colspan="12"]');
+
+      if (hasEmptyMessage || rows.length === 0) {
+        exportPreviewContent.innerHTML = `
+          <div class="text-center py-5 text-muted">
+            <i class="bi bi-inbox fs-1 d-block mb-3"></i>
+            <p>No transactions to preview</p>
+          </div>
+        `;
+        confirmExportBtn.disabled = true;
+        return;
+      }
+
+      // Collect data from table
+      const transactions = [];
+      rows.forEach(row => {
+        const cells = row.querySelectorAll('td');
+        if (cells.length === 1 && cells[0].getAttribute('colspan')) {
+          return;
+        }
+        const transactionData = {};
+        const headers = ['Service Code', 'Services', 'Amount', 'Bay', 'Car Model', 'Date In', 'Time In', 'Date Completed', 'Time Completed', 'Status', 'Paid'];
+
+        for (let i = 0; i < cells.length - 1 && i < headers.length; i++) {
+          let cellContent = cells[i].textContent.trim();
+          if (i === 1) {
+            const serviceTags = cells[i].querySelectorAll('.service-tag');
+            if (serviceTags.length > 0) {
+              const serviceNames = [];
+              serviceTags.forEach(tag => {
+                serviceNames.push(tag.textContent.trim());
+              });
+              cellContent = serviceNames.join(', ');
+            } else {
+              cellContent = '';
+            }
+          } else if (i === 2) {
+            cellContent = cellContent.replace(/[₱,]/g, '').trim();
+          } else if (i === 9 || i === 10) {
+            const badge = cells[i].querySelector('.badge');
+            if (badge) {
+              cellContent = badge.textContent.trim();
+            }
+          }
+          transactionData[headers[i]] = cellContent;
+        }
+        if (Object.keys(transactionData).length > 0) {
+          transactions.push(transactionData);
+        }
+      });
+
+      currentTransactionsData = transactions;
+
+      if (transactions.length === 0) {
+        exportPreviewContent.innerHTML = `
+          <div class="text-center py-5 text-muted">
+            <i class="bi bi-inbox fs-1 d-block mb-3"></i>
+            <p>No transactions to preview</p>
+          </div>
+        `;
+        confirmExportBtn.disabled = true;
+        return;
+      }
+
+      // Generate preview based on format
+      setTimeout(() => {
+        try {
+          if (format === 'excel') {
+            generateExcelPreview(transactions);
+          } else if (format === 'pdf') {
+            generatePDFPreview(transactions);
+          }
+          confirmExportBtn.disabled = false;
+        } catch (error) {
+          console.error('Preview generation error:', error);
+          exportPreviewContent.innerHTML = `
+            <div class="text-center py-5 text-danger">
+              <i class="bi bi-exclamation-triangle-fill fs-1 d-block mb-3"></i>
+              <p>Error generating preview. Please try again.</p>
+            </div>
+          `;
+          confirmExportBtn.disabled = true;
+        }
+      }, 300);
+    }
+
+    // Generate Excel preview - shows realistic Excel-like preview
+    function generateExcelPreview(data) {
+      // Show Excel-like preview with proper formatting
+      let html = `
+        <div class="excel-preview-container">
+          <div class="excel-preview-toolbar">
+            <span class="excel-preview-title">
+              <i class="bi bi-file-earmark-excel" style="color: #217346;"></i>
+              Transactions.xlsx
+            </span>
+            <span class="excel-preview-sheet">Sheet1</span>
+          </div>
+          <div class="excel-preview-body">
+            <div class="table-responsive">
+              <table class="table table-bordered table-sm excel-preview-table">
+                <thead>
+                  <tr>
+                    <th style="background: #e2e8f0; font-weight: 700; color: #1a1a2e; text-align: center; padding: 6px 4px; font-size: 0.7rem; border: 1px solid #cbd5e1;">#</th>
+                    <th style="background: #e2e8f0; font-weight: 700; color: #1a1a2e; text-align: center; padding: 6px 4px; font-size: 0.7rem; border: 1px solid #cbd5e1;">Service Code</th>
+                    <th style="background: #e2e8f0; font-weight: 700; color: #1a1a2e; text-align: center; padding: 6px 4px; font-size: 0.7rem; border: 1px solid #cbd5e1;">Services</th>
+                    <th style="background: #e2e8f0; font-weight: 700; color: #1a1a2e; text-align: center; padding: 6px 4px; font-size: 0.7rem; border: 1px solid #cbd5e1;">Amount (₱)</th>
+                    <th style="background: #e2e8f0; font-weight: 700; color: #1a1a2e; text-align: center; padding: 6px 4px; font-size: 0.7rem; border: 1px solid #cbd5e1;">Bay</th>
+                    <th style="background: #e2e8f0; font-weight: 700; color: #1a1a2e; text-align: center; padding: 6px 4px; font-size: 0.7rem; border: 1px solid #cbd5e1;">Car Model</th>
+                    <th style="background: #e2e8f0; font-weight: 700; color: #1a1a2e; text-align: center; padding: 6px 4px; font-size: 0.7rem; border: 1px solid #cbd5e1;">Date In</th>
+                    <th style="background: #e2e8f0; font-weight: 700; color: #1a1a2e; text-align: center; padding: 6px 4px; font-size: 0.7rem; border: 1px solid #cbd5e1;">Time In</th>
+                    <th style="background: #e2e8f0; font-weight: 700; color: #1a1a2e; text-align: center; padding: 6px 4px; font-size: 0.7rem; border: 1px solid #cbd5e1;">Date Completed</th>
+                    <th style="background: #e2e8f0; font-weight: 700; color: #1a1a2e; text-align: center; padding: 6px 4px; font-size: 0.7rem; border: 1px solid #cbd5e1;">Time Completed</th>
+                    <th style="background: #e2e8f0; font-weight: 700; color: #1a1a2e; text-align: center; padding: 6px 4px; font-size: 0.7rem; border: 1px solid #cbd5e1;">Status</th>
+                    <th style="background: #e2e8f0; font-weight: 700; color: #1a1a2e; text-align: center; padding: 6px 4px; font-size: 0.7rem; border: 1px solid #cbd5e1;">Paid</th>
+                  </tr>
+                </thead>
+                <tbody>
+      `;
+
+      // Show all data in preview (but limit to 50 rows for performance)
+      const previewData = data.slice(0, 50);
+      previewData.forEach((item, index) => {
+        let servicesValue = item['Services'] || '';
+        if (Array.isArray(servicesValue)) {
+          servicesValue = servicesValue.join(', ');
+        }
+        // Alternate row colors for Excel-like feel
+        const rowColor = index % 2 === 0 ? '#ffffff' : '#f8fafc';
+        html += `
+          <tr style="background: ${rowColor};">
+            <td style="text-align: center; padding: 4px 4px; font-size: 0.7rem; border: 1px solid #e2e8f0; color: #64748b;">${index + 1}</td>
+            <td style="text-align: center; padding: 4px 4px; font-size: 0.7rem; border: 1px solid #e2e8f0;"><span class="service-code-badge">${escapeHtml(item['Service Code'] || '-')}</span></td>
+            <td style="text-align: left; padding: 4px 4px; font-size: 0.7rem; border: 1px solid #e2e8f0;">${escapeHtml(servicesValue)}</td>
+            <td style="text-align: right; padding: 4px 4px; font-size: 0.7rem; border: 1px solid #e2e8f0; font-weight: 600;">${escapeHtml(item['Amount'] || '0.00')}</td>
+            <td style="text-align: center; padding: 4px 4px; font-size: 0.7rem; border: 1px solid #e2e8f0;">${escapeHtml(item['Bay'] || '')}</td>
+            <td style="text-align: left; padding: 4px 4px; font-size: 0.7rem; border: 1px solid #e2e8f0;">${escapeHtml(item['Car Model'] || '')}</td>
+            <td style="text-align: center; padding: 4px 4px; font-size: 0.7rem; border: 1px solid #e2e8f0;">${escapeHtml(item['Date In'] || '')}</td>
+            <td style="text-align: center; padding: 4px 4px; font-size: 0.7rem; border: 1px solid #e2e8f0;">${escapeHtml(item['Time In'] || '')}</td>
+            <td style="text-align: center; padding: 4px 4px; font-size: 0.7rem; border: 1px solid #e2e8f0;">${escapeHtml(item['Date Completed'] || '-')}</td>
+            <td style="text-align: center; padding: 4px 4px; font-size: 0.7rem; border: 1px solid #e2e8f0;">${escapeHtml(item['Time Completed'] || '-')}</td>
+            <td style="text-align: center; padding: 4px 4px; font-size: 0.7rem; border: 1px solid #e2e8f0;">${getStatusBadge(item['Status'] || '')}</td>
+            <td style="text-align: center; padding: 4px 4px; font-size: 0.7rem; border: 1px solid #e2e8f0;">${getPaidBadge(item['Paid'] || '')}</td>
+          </tr>
+        `;
+      });
+
+      // Add summary row at bottom (like Excel footer)
+      const totalAmount = previewData.reduce((sum, item) => sum + parseFloat(item['Amount'] || 0), 0);
+      html += `
+                </tbody>
+                <tfoot>
+                  <tr style="background: #e2e8f0; font-weight: 600;">
+                    <td colspan="3" style="text-align: right; padding: 6px 4px; font-size: 0.7rem; border: 1px solid #cbd5e1;">TOTAL:</td>
+                    <td style="text-align: right; padding: 6px 4px; font-size: 0.7rem; border: 1px solid #cbd5e1; font-weight: 700; color: #1a1a2e;">₱${totalAmount.toFixed(2)}</td>
+                    <td colspan="8" style="padding: 6px 4px; font-size: 0.7rem; border: 1px solid #cbd5e1; text-align: right; color: #64748b;">
+                      Total Rows: ${data.length}
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+          <div class="excel-preview-footer">
+            <span class="text-muted small">
+              <i class="bi bi-info-circle me-1"></i>
+              ${data.length > 50 ? `Showing first 50 of ${data.length} rows. ` : ''}
+              Full Excel file will contain all ${data.length} transaction${data.length !== 1 ? 's' : ''}.
+            </span>
+          </div>
+        </div>
+      `;
+
+      exportPreviewContent.innerHTML = html;
+    }
+
+    // Generate PDF preview - shows realistic PDF-like preview
+    function generatePDFPreview(data) {
+      const now = new Date();
+      const formattedDate = now.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+
+      const totalAmount = data.reduce((sum, item) => sum + parseFloat(item['Amount'] || 0), 0);
+      const previewData = data.slice(0, 30); // Show max 30 rows in PDF preview
+
+      let html = `
+        <div class="pdf-preview-container">
+          <!-- PDF Header -->
+          <div class="pdf-preview-header">
+            <div class="pdf-header-top">
+              <div class="pdf-header-title">
+                <h5 class="mb-0">📊 Transactions Report</h5>
+              </div>
+              <div class="pdf-header-meta">
+                <span class="badge bg-primary">PDF Preview</span>
+              </div>
+            </div>
+            <div class="pdf-header-divider"></div>
+            <div class="pdf-header-info">
+              <div class="row">
+                <div class="col-6">
+                  <small class="text-muted">
+                    <strong>Generated:</strong> ${formattedDate}
+                  </small>
+                </div>
+                <div class="col-6 text-end">
+                  <small class="text-muted">
+                    <strong>Total Records:</strong> ${data.length}
+                  </small>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- PDF Table -->
+          <div class="pdf-preview-body">
+            <div class="table-responsive">
+              <table class="table table-bordered table-sm pdf-preview-table">
+                <thead>
+                  <tr>
+                    <th style="background: #4f8cff; color: #ffffff; font-weight: 600; text-align: center; padding: 6px 4px; font-size: 0.65rem; border: 1px solid #4f8cff;">#</th>
+                    <th style="background: #4f8cff; color: #ffffff; font-weight: 600; text-align: center; padding: 6px 4px; font-size: 0.65rem; border: 1px solid #4f8cff;">Service Code</th>
+                    <th style="background: #4f8cff; color: #ffffff; font-weight: 600; text-align: center; padding: 6px 4px; font-size: 0.65rem; border: 1px solid #4f8cff;">Services</th>
+                    <th style="background: #4f8cff; color: #ffffff; font-weight: 600; text-align: center; padding: 6px 4px; font-size: 0.65rem; border: 1px solid #4f8cff;">Amount</th>
+                    <th style="background: #4f8cff; color: #ffffff; font-weight: 600; text-align: center; padding: 6px 4px; font-size: 0.65rem; border: 1px solid #4f8cff;">Bay</th>
+                    <th style="background: #4f8cff; color: #ffffff; font-weight: 600; text-align: center; padding: 6px 4px; font-size: 0.65rem; border: 1px solid #4f8cff;">Car Model</th>
+                    <th style="background: #4f8cff; color: #ffffff; font-weight: 600; text-align: center; padding: 6px 4px; font-size: 0.65rem; border: 1px solid #4f8cff;">Date In</th>
+                    <th style="background: #4f8cff; color: #ffffff; font-weight: 600; text-align: center; padding: 6px 4px; font-size: 0.65rem; border: 1px solid #4f8cff;">Time In</th>
+                    <th style="background: #4f8cff; color: #ffffff; font-weight: 600; text-align: center; padding: 6px 4px; font-size: 0.65rem; border: 1px solid #4f8cff;">Status</th>
+                    <th style="background: #4f8cff; color: #ffffff; font-weight: 600; text-align: center; padding: 6px 4px; font-size: 0.65rem; border: 1px solid #4f8cff;">Paid</th>
+                  </tr>
+                </thead>
+                <tbody>
+      `;
+
+      previewData.forEach((item, index) => {
+        let servicesValue = item['Services'] || '';
+        if (Array.isArray(servicesValue)) {
+          servicesValue = servicesValue.join(', ');
+        }
+        const rowBg = index % 2 === 0 ? '#ffffff' : '#f8fafc';
+        html += `
+          <tr style="background: ${rowBg};">
+            <td style="text-align: center; padding: 4px 4px; font-size: 0.65rem; border: 1px solid #e2e8f0; color: #64748b;">${index + 1}</td>
+            <td style="text-align: center; padding: 4px 4px; font-size: 0.65rem; border: 1px solid #e2e8f0;"><span class="service-code-badge">${escapeHtml(item['Service Code'] || '-')}</span></td>
+            <td style="text-align: left; padding: 4px 4px; font-size: 0.65rem; border: 1px solid #e2e8f0;">${escapeHtml(servicesValue)}</td>
+            <td style="text-align: right; padding: 4px 4px; font-size: 0.65rem; border: 1px solid #e2e8f0; font-weight: 600;">₱${escapeHtml(item['Amount'] || '0.00')}</td>
+            <td style="text-align: center; padding: 4px 4px; font-size: 0.65rem; border: 1px solid #e2e8f0;">${escapeHtml(item['Bay'] || '')}</td>
+            <td style="text-align: left; padding: 4px 4px; font-size: 0.65rem; border: 1px solid #e2e8f0;">${escapeHtml(item['Car Model'] || '')}</td>
+            <td style="text-align: center; padding: 4px 4px; font-size: 0.65rem; border: 1px solid #e2e8f0;">${escapeHtml(item['Date In'] || '')}</td>
+            <td style="text-align: center; padding: 4px 4px; font-size: 0.65rem; border: 1px solid #e2e8f0;">${escapeHtml(item['Time In'] || '')}</td>
+            <td style="text-align: center; padding: 4px 4px; font-size: 0.65rem; border: 1px solid #e2e8f0;">${getStatusBadge(item['Status'] || '')}</td>
+            <td style="text-align: center; padding: 4px 4px; font-size: 0.65rem; border: 1px solid #e2e8f0;">${getPaidBadge(item['Paid'] || '')}</td>
+          </tr>
+        `;
+      });
+
+      // Show message if there are more rows
+      if (data.length > 30) {
+        html += `
+          <tr>
+            <td colspan="10" style="text-align: center; padding: 8px 4px; font-size: 0.7rem; border: 1px solid #e2e8f0; color: #64748b; font-style: italic;">
+              ... and ${data.length - 30} more rows
+            </td>
+          </tr>
+        `;
+      }
+
+      html += `
+                </tbody>
+              </table>
+            </div>
+          </div>
+          
+          <!-- PDF Footer -->
+          <div class="pdf-preview-footer">
+            <div class="row">
+              <div class="col-6">
+                <small class="text-muted">
+                  <strong>Total Transactions:</strong> ${data.length}
+                </small>
+              </div>
+              <div class="col-6 text-end">
+                <small class="text-muted">
+                  <strong>Total Amount:</strong> ₱${totalAmount.toFixed(2)}
+                </small>
+              </div>
+            </div>
+            <div class="pdf-footer-divider"></div>
+            <div class="text-center">
+              <small class="text-muted" style="font-size: 0.6rem;">
+                ${data.length > 30 ? `Showing first 30 of ${data.length} rows. ` : ''}
+                Exported from Transaction Management System
+              </small>
+            </div>
+          </div>
+        </div>
+      `;
+
+      exportPreviewContent.innerHTML = html;
+    }
+
+    // Show export options view
+    function showExportOptionsView() {
+      exportOptionsContainer.style.display = 'block';
+      exportPreviewContainer.style.display = 'none';
+      confirmExportBtn.innerHTML = '<i class="bi bi-download me-1"></i> Download';
+      confirmExportBtn.disabled = true;
+    }
+
+    // Back to options
+    function backToOptions() {
+      showExportOptionsView();
+      exportCards.forEach(c => c.classList.remove('selected'));
+      selectedExportFormat = null;
+      currentTransactionsData = [];
+    }
+
+    backToOptionsBtn.addEventListener('click', backToOptions);
+
+    // Handle export confirmation (Download)
+    confirmExportBtn.addEventListener('click', function() {
+      if (!selectedExportFormat) {
+        showError('Please select an export format');
+        return;
+      }
+
+      if (currentTransactionsData.length === 0) {
+        showError('No transactions to export');
+        return;
+      }
+
+      // Disable button and show loading state
+      confirmExportBtn.disabled = true;
+      const originalBtnHtml = confirmExportBtn.innerHTML;
+      confirmExportBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Generating...';
+
+      // Determine export type and call the appropriate function
+      setTimeout(() => {
+        try {
+          if (selectedExportFormat === 'excel') {
+            exportToExcel(currentTransactionsData);
+          } else if (selectedExportFormat === 'pdf') {
+            exportToPDF(currentTransactionsData);
+          }
+          exportModal.hide();
+          showSuccess(`Successfully exported ${currentTransactionsData.length} transactions as ${selectedExportFormat.toUpperCase()}`);
+          // Reset after export
+          setTimeout(() => {
+            backToOptions();
+          }, 500);
+        } catch (error) {
+          console.error('Export error:', error);
+          showError('An error occurred during export. Please try again.');
+        } finally {
+          confirmExportBtn.disabled = false;
+          confirmExportBtn.innerHTML = originalBtnHtml;
+        }
+      }, 500);
+    });
+
     // Reset export modal state when hidden
     exportModalElement.addEventListener('hidden.bs.modal', function() {
       selectedExportFormat = null;
       confirmExportBtn.disabled = true;
+      confirmExportBtn.innerHTML = '<i class="bi bi-download me-1"></i> Download';
       exportCards.forEach(card => card.classList.remove('selected'));
-    });
-
-    // Keyboard shortcut for export (Ctrl+E)
-    document.addEventListener('keydown', function(e) {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'e') {
-        e.preventDefault();
-        exportBtn.click();
-      }
+      currentTransactionsData = [];
+      showExportOptionsView();
     });
 
     // ========== FILTER FUNCTIONALITY ==========

@@ -1718,4 +1718,458 @@
       letter-spacing: 0.2px;
     }
   }
+
+  /* ========== EXPORT PREVIEW STYLES ========== */
+  .export-preview-wrapper {
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #ffffff;
+    max-height: 450px;
+    overflow-y: auto;
+    position: relative;
+  }
+
+  .export-preview-wrapper::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .export-preview-wrapper::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 3px;
+  }
+
+  .export-preview-wrapper::-webkit-scrollbar-thumb {
+    background: #4f8cff;
+    border-radius: 3px;
+  }
+
+  .export-preview-wrapper::-webkit-scrollbar-thumb:hover {
+    background: #3b6fd4;
+  }
+
+  .export-preview-content {
+    padding: 1rem;
+    min-height: 200px;
+  }
+
+  .export-preview-table {
+    font-size: 0.75rem;
+    margin-bottom: 0;
+  }
+
+  .export-preview-table thead th {
+    background: #f8f9fa;
+    color: #495057;
+    font-weight: 600;
+    padding: 0.4rem 0.3rem;
+    border-bottom: 2px solid #dee2e6;
+    font-size: 0.7rem;
+    white-space: nowrap;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .export-preview-table tbody td {
+    padding: 0.3rem 0.3rem;
+    vertical-align: middle;
+    font-size: 0.7rem;
+  }
+
+  .export-preview-table tbody tr:hover {
+    background: #f8f9fa;
+  }
+
+  .export-preview-table .service-code-badge {
+    font-size: 0.6rem;
+    padding: 2px 6px;
+  }
+
+  .export-preview-table .status-badge,
+  .export-preview-table .paid-badge {
+    font-size: 0.6rem;
+    padding: 2px 8px;
+  }
+
+  .export-preview-table .text-end {
+    text-align: right !important;
+  }
+
+  /* PDF Preview specific styles */
+  .export-pdf-preview {
+    background: #ffffff;
+    padding: 0.5rem;
+  }
+
+  .export-pdf-preview .pdf-preview-header {
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid #4f8cff;
+    margin-bottom: 0.5rem;
+  }
+
+  .export-pdf-preview .pdf-preview-header h5 {
+    color: #1a1a2e;
+    font-weight: 600;
+  }
+
+  /* Responsive preview */
+  @media (max-width: 768px) {
+    .export-preview-wrapper {
+      max-height: 350px;
+    }
+
+    .export-preview-content {
+      padding: 0.5rem;
+    }
+
+    .export-preview-table {
+      font-size: 0.65rem;
+    }
+
+    .export-preview-table thead th,
+    .export-preview-table tbody td {
+      padding: 0.2rem 0.2rem;
+    }
+
+    .export-preview-table .service-code-badge {
+      font-size: 0.55rem;
+      padding: 1px 4px;
+    }
+
+    .export-preview-table .status-badge,
+    .export-preview-table .paid-badge {
+      font-size: 0.55rem;
+      padding: 1px 6px;
+    }
+  }
+
+  @media (max-width: 576px) {
+    .export-preview-wrapper {
+      max-height: 280px;
+    }
+
+    .export-preview-table {
+      font-size: 0.55rem;
+    }
+
+    .export-preview-table thead th,
+    .export-preview-table tbody td {
+      padding: 0.15rem 0.15rem;
+      min-width: 40px;
+    }
+
+    .export-preview-table .service-code-badge {
+      font-size: 0.5rem;
+      padding: 1px 3px;
+    }
+
+    .export-preview-table .status-badge,
+    .export-preview-table .paid-badge {
+      font-size: 0.5rem;
+      padding: 1px 4px;
+    }
+  }
+
+  /* Modal body max-height for export modal */
+  #exportModal .modal-body {
+    max-height: calc(90vh - 160px);
+    overflow-y: auto;
+  }
+
+  /* Animation for preview container */
+  #exportPreviewContainer {
+    animation: fadeSlideIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes fadeSlideIn {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.98);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  /* Back button styles */
+  #backToOptionsBtn {
+    transition: all 0.3s ease;
+  }
+
+  #backToOptionsBtn:hover {
+    transform: translateX(-2px);
+    background: #f3f4f6;
+  }
+
+  /* ========== EXCEL PREVIEW STYLES ========== */
+  .excel-preview-container {
+    background: #ffffff;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  }
+
+  .excel-preview-toolbar {
+    background: #f1f5f9;
+    padding: 8px 14px;
+    border-bottom: 2px solid #d1d5db;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .excel-preview-toolbar .excel-preview-title {
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: #1a1a2e;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .excel-preview-toolbar .excel-preview-title i {
+    font-size: 1.1rem;
+  }
+
+  .excel-preview-toolbar .excel-preview-sheet {
+    background: #e2e8f0;
+    padding: 2px 12px;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    color: #475569;
+    font-weight: 500;
+  }
+
+  .excel-preview-body {
+    padding: 8px;
+    overflow-x: auto;
+  }
+
+  .excel-preview-table {
+    font-size: 0.7rem;
+    margin-bottom: 0;
+    border-collapse: collapse;
+    width: 100%;
+  }
+
+  .excel-preview-table thead th {
+    background: #e2e8f0;
+    font-weight: 700;
+    color: #1a1a2e;
+    text-align: center;
+    padding: 6px 4px;
+    font-size: 0.7rem;
+    border: 1px solid #cbd5e1;
+    white-space: nowrap;
+  }
+
+  .excel-preview-table tbody td {
+    padding: 4px 4px;
+    font-size: 0.7rem;
+    border: 1px solid #e2e8f0;
+    vertical-align: middle;
+  }
+
+  .excel-preview-table tbody tr:hover {
+    background: #f1f5f9 !important;
+  }
+
+  .excel-preview-table tfoot td {
+    background: #e2e8f0;
+    font-weight: 600;
+    padding: 6px 4px;
+    font-size: 0.7rem;
+    border: 1px solid #cbd5e1;
+  }
+
+  .excel-preview-footer {
+    padding: 8px 14px;
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+  }
+
+  /* ========== PDF PREVIEW STYLES ========== */
+  .pdf-preview-container {
+    background: #ffffff;
+    border: 2px solid #d1d5db;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  }
+
+  .pdf-preview-header {
+    background: #f8fafc;
+    padding: 16px 20px;
+    border-bottom: 2px solid #4f8cff;
+  }
+
+  .pdf-header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .pdf-header-title h5 {
+    color: #1a1a2e;
+    font-weight: 700;
+    font-size: 1.1rem;
+  }
+
+  .pdf-header-meta .badge {
+    font-size: 0.65rem;
+    padding: 4px 12px;
+  }
+
+  .pdf-header-divider {
+    height: 2px;
+    background: linear-gradient(to right, #4f8cff, #e2e8f0);
+    margin: 8px 0;
+  }
+
+  .pdf-header-info {
+    font-size: 0.7rem;
+    color: #475569;
+  }
+
+  .pdf-header-info strong {
+    color: #1a1a2e;
+  }
+
+  .pdf-preview-body {
+    padding: 12px 16px;
+    overflow-x: auto;
+  }
+
+  .pdf-preview-table {
+    font-size: 0.65rem;
+    margin-bottom: 0;
+    border-collapse: collapse;
+    width: 100%;
+  }
+
+  .pdf-preview-table thead th {
+    background: #4f8cff;
+    color: #ffffff;
+    font-weight: 600;
+    text-align: center;
+    padding: 6px 4px;
+    font-size: 0.65rem;
+    border: 1px solid #4f8cff;
+    white-space: nowrap;
+  }
+
+  .pdf-preview-table tbody td {
+    padding: 4px 4px;
+    font-size: 0.65rem;
+    border: 1px solid #e2e8f0;
+    vertical-align: middle;
+  }
+
+  .pdf-preview-table tbody tr:hover {
+    background: #f1f5f9 !important;
+  }
+
+  .pdf-preview-footer {
+    background: #f8fafc;
+    padding: 12px 20px;
+    border-top: 2px solid #e2e8f0;
+  }
+
+  .pdf-preview-footer .row {
+    margin-bottom: 6px;
+  }
+
+  .pdf-preview-footer strong {
+    color: #1a1a2e;
+  }
+
+  .pdf-footer-divider {
+    height: 1px;
+    background: #e2e8f0;
+    margin: 6px 0 8px 0;
+  }
+
+  /* Responsive adjustments for previews */
+  @media (max-width: 768px) {
+    .excel-preview-table {
+      font-size: 0.6rem;
+    }
+
+    .excel-preview-table thead th,
+    .excel-preview-table tbody td {
+      padding: 3px 2px;
+      font-size: 0.6rem;
+    }
+
+    .pdf-preview-table {
+      font-size: 0.55rem;
+    }
+
+    .pdf-preview-table thead th,
+    .pdf-preview-table tbody td {
+      padding: 3px 2px;
+      font-size: 0.55rem;
+    }
+
+    .pdf-preview-header {
+      padding: 12px 14px;
+    }
+
+    .pdf-header-title h5 {
+      font-size: 0.95rem;
+    }
+
+    .excel-preview-toolbar {
+      padding: 6px 10px;
+    }
+
+    .excel-preview-toolbar .excel-preview-title {
+      font-size: 0.75rem;
+    }
+  }
+
+  @media (max-width: 576px) {
+
+    .excel-preview-table thead th,
+    .excel-preview-table tbody td {
+      font-size: 0.5rem;
+      padding: 2px 2px;
+    }
+
+    .pdf-preview-table thead th,
+    .pdf-preview-table tbody td {
+      font-size: 0.5rem;
+      padding: 2px 2px;
+    }
+
+    .pdf-preview-body {
+      padding: 8px;
+    }
+
+    .excel-preview-body {
+      padding: 4px;
+    }
+
+    .pdf-preview-footer {
+      padding: 8px 12px;
+    }
+
+    .pdf-preview-footer .row {
+      flex-direction: column;
+      text-align: center;
+    }
+
+    .pdf-preview-footer .col-6 {
+      width: 100%;
+      text-align: center !important;
+    }
+  }
 </style>
