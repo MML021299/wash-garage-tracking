@@ -33,6 +33,180 @@
     const clearFiltersBtn = document.getElementById('clearFiltersBtn');
     const filterForm = document.getElementById('filterForm');
 
+    // ========== PAGINATION ==========
+
+    // DOM Elements for pagination
+    const paginationList = document.getElementById('paginationList');
+    const paginationInfo = document.getElementById('paginationInfo');
+    let currentPage = <?= $pagination['current_page'] ?? 1 ?>;
+    let totalPages = <?= $pagination['total_pages'] ?? 1 ?>;
+    let totalCount = <?= $pagination['total_count'] ?? 0 ?>;
+    const perPage = <?= $pagination['per_page'] ?? 6 ?>;
+
+    // Function to update pagination info
+    function updatePaginationInfo(page, total, count) {
+      const start = count > 0 ? (page - 1) * perPage + 1 : 0;
+      const end = count > 0 ? Math.min(page * perPage, count) : 0;
+      if (count === 0) {
+        paginationInfo.textContent = 'Showing 0 of 0 entries';
+      } else {
+        paginationInfo.textContent = `Showing ${start} to ${end} of ${count} entries`;
+      }
+    }
+
+    // Function to render pagination
+    function renderPagination(page, total) {
+      if (total <= 0) {
+        paginationList.innerHTML = `
+          <li class="page-item disabled">
+            <a class="page-link" href="#"><i class="bi bi-chevron-left"></i></a>
+          </li>
+          <li class="page-item disabled">
+            <span class="page-link">No pages</span>
+          </li>
+          <li class="page-item disabled">
+            <a class="page-link" href="#"><i class="bi bi-chevron-right"></i></a>
+          </li>
+        `;
+        return;
+      }
+
+      let html = '';
+      // Prev button
+      html += `<li class="page-item ${page <= 1 ? 'disabled' : ''}">
+        <a class="page-link" href="#" data-page="${page - 1}" aria-label="Previous">
+          <i class="bi bi-chevron-left"></i>
+        </a>
+      </li>`;
+
+      const start = Math.max(1, page - 2);
+      const end = Math.min(total, page + 2);
+
+      if (start > 1) {
+        html += `<li class="page-item"><a class="page-link" href="#" data-page="1">1</a></li>`;
+        if (start > 2) {
+          html += `<li class="page-item disabled"><span class="page-link">…</span></li>`;
+        }
+      }
+
+      for (let i = start; i <= end; i++) {
+        html += `<li class="page-item ${i === page ? 'active' : ''}">
+          <a class="page-link" href="#" data-page="${i}">${i}</a>
+        </li>`;
+      }
+
+      if (end < total) {
+        if (end < total - 1) {
+          html += `<li class="page-item disabled"><span class="page-link">…</span></li>`;
+        }
+        html += `<li class="page-item"><a class="page-link" href="#" data-page="${total}">${total}</a></li>`;
+      }
+
+      // Next button
+      html += `<li class="page-item ${page >= total ? 'disabled' : ''}">
+        <a class="page-link" href="#" data-page="${page + 1}" aria-label="Next">
+          <i class="bi bi-chevron-right"></i>
+        </a>
+      </li>`;
+
+      paginationList.innerHTML = html;
+
+      // Update info
+      updatePaginationInfo(page, total, totalCount);
+    }
+
+    // Function to load a page
+    async function loadPage(page) {
+      // Allow loading the current page to refresh data
+      if (page < 1 || page > totalPages) {
+        return;
+      }
+
+      // If page is the same as current, we still want to refresh the data
+      if (page !== currentPage) {
+        currentPage = page;
+      }
+
+      // Check if filters are active
+      const hasFilters = Object.keys(currentFilters).length > 0;
+
+      try {
+        // Show loading state
+        const loadingRow = document.createElement('tr');
+        loadingRow.id = 'loadingRow';
+        loadingRow.innerHTML = `
+          <td colspan="12" class="text-center py-4">
+            <div class="spinner-border text-primary" role="status">
+              <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-2 text-muted">Loading page ${currentPage}...</p>
+          </td>
+        `;
+
+        const existingLoading = document.getElementById('loadingRow');
+        if (existingLoading) existingLoading.remove();
+
+        // Keep only the loading row
+        tableBody.innerHTML = '';
+        tableBody.appendChild(loadingRow);
+
+        let url;
+        if (hasFilters) {
+          // Use filter endpoint with page parameter
+          const params = new URLSearchParams(currentFilters);
+          params.set('page', currentPage);
+          url = `/transactions/filter?${params.toString()}`;
+        } else {
+          // Use index endpoint with page parameter - ensure we get JSON
+          url = `/transactions?page=${currentPage}`;
+        }
+
+        const response = await fetch(url, {
+          headers: {
+            'Accept': 'application/json'
+          }
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to load page');
+        }
+
+        const result = await response.json();
+
+        // Remove loading row
+        const loadingRowElement = document.getElementById('loadingRow');
+        if (loadingRowElement) loadingRowElement.remove();
+
+        if (result.success) {
+          // Update table with new data
+          updateTable(result.transactions);
+
+          // Update pagination info
+          if (result.pagination) {
+            totalPages = result.pagination.total_pages;
+            totalCount = result.pagination.total_count;
+            currentPage = result.pagination.current_page;
+            renderPagination(currentPage, totalPages);
+            updatePaginationInfo(currentPage, totalPages, totalCount);
+          }
+
+          // Scroll to top of table
+          const tableResponsive = document.querySelector('.table-responsive');
+          if (tableResponsive) {
+            tableResponsive.scrollIntoView({
+              behavior: 'smooth',
+              block: 'start'
+            });
+          }
+        } else {
+          showError(result.message || 'Failed to load page');
+        }
+      } catch (error) {
+        console.error('Error loading page:', error);
+        showError('An error occurred while loading the page');
+      }
+    }
+
     // ========== CURRENCY FORMATTING FOR AMOUNT FIELD ==========
     const amountInput = document.getElementById('amount');
 
@@ -2805,15 +2979,24 @@
         }
       });
       currentFilters = {};
-      applyFilter({});
+
+      // Reset to page 1 and reload
+      currentPage = 1;
+      loadPage(1);
+
       filterModal.hide();
       showInfo('Filters cleared');
     });
 
     async function applyFilter(filters) {
       try {
+        // Reset to page 1 when applying filters
+        currentPage = 1;
+
+        const params = new URLSearchParams(filters);
+        params.set('page', currentPage);
+
         // Show loading state
-        const rows = tableBody.querySelectorAll('tr');
         const loadingRow = document.createElement('tr');
         loadingRow.id = 'loadingRow';
         loadingRow.innerHTML = `
@@ -2832,14 +3015,6 @@
         // Add loading row
         tableBody.appendChild(loadingRow);
 
-        // Build query string
-        const params = new URLSearchParams();
-        Object.keys(filters).forEach(key => {
-          if (filters[key] !== '' && filters[key] !== null && filters[key] !== undefined) {
-            params.append(key, filters[key]);
-          }
-        });
-
         const url = `/transactions/filter?${params.toString()}`;
         const response = await fetch(url);
 
@@ -2855,8 +3030,26 @@
 
         if (result.success) {
           updateTable(result.transactions);
+
+          if (result.pagination) {
+            totalPages = result.pagination.total_pages;
+            totalCount = result.pagination.total_count;
+            currentPage = result.pagination.current_page;
+            renderPagination(currentPage, totalPages);
+            updatePaginationInfo(currentPage, totalPages, totalCount);
+          }
+
           const count = result.transactions.length;
           showInfo(`Found ${count} transaction${count !== 1 ? 's' : ''}`);
+
+          // Scroll to top of table
+          const tableResponsive = document.querySelector('.table-responsive');
+          if (tableResponsive) {
+            tableResponsive.scrollIntoView({
+              behavior: 'smooth',
+              block: 'start'
+            });
+          }
         } else {
           showError(result.message || 'Failed to apply filters');
         }
@@ -3311,6 +3504,25 @@
         if (result.success) {
           showSuccess(result.message);
           deleteTransactionRow(pendingDeleteId);
+
+          // Update pagination after deletion
+          totalCount--;
+          const newTotalPages = Math.max(1, Math.ceil(totalCount / perPage));
+          if (newTotalPages !== totalPages) {
+            totalPages = newTotalPages;
+          }
+
+          // Check if current page has no rows and we're not on page 1
+          const rows = tableBody.querySelectorAll('tr');
+          const hasEmptyMessage = rows.length === 1 && rows[0].querySelector('td[colspan="12"]');
+          if (hasEmptyMessage && currentPage > 1) {
+            // Go to previous page
+            loadPage(currentPage - 1);
+          } else {
+            renderPagination(currentPage, totalPages);
+            updatePaginationInfo(currentPage, totalPages, totalCount);
+          }
+
           deleteModal.hide();
         } else {
           showError(result.message);
@@ -3656,24 +3868,18 @@
             }
           }
 
-          // Check if filters are active and refresh filtered view
-          if (Object.keys(currentFilters).length > 0) {
-            applyFilter(currentFilters);
-          } else if (isEdit) {
-            if (result.transaction) {
-              updateTransactionRow(result.transaction);
-            }
-          } else {
-            // Add new row
-            if (result.transaction) {
-              addTransactionRow(result.transaction);
-            } else {
-              // If no transaction data in response, reload as fallback
-              window.location.reload();
-            }
-          }
-
+          // Close modal first
           modal.hide();
+
+          // Update pagination and refresh view
+          if (Object.keys(currentFilters).length > 0) {
+            // If filters are active, re-apply them
+            await applyFilter(currentFilters);
+          } else {
+            // For both edit and create, refresh the current page
+            // This will update the pagination info and the table data
+            await loadPage(currentPage);
+          }
         } else {
           showError(result.message);
         }
@@ -3802,6 +4008,30 @@
     filterModalElement.addEventListener('shown.bs.modal', function() {
       filterModalElement.querySelector('.modal-content').style.opacity = '';
     });
+
+    // ========== PAGINATION EVENT LISTENER (Delegated) ==========
+
+    paginationList.addEventListener('click', function(e) {
+      const link = e.target.closest('a.page-link');
+      if (!link) return;
+
+      e.preventDefault();
+
+      const page = parseInt(link.dataset.page);
+      if (isNaN(page)) return;
+
+      // Check if the parent li is disabled
+      const parentLi = link.closest('li');
+      if (parentLi && parentLi.classList.contains('disabled')) return;
+
+      loadPage(page);
+    });
+
+    // ========== INITIALIZE PAGINATION ==========
+
+    renderPagination(currentPage, totalPages);
+    updatePaginationInfo(currentPage, totalPages, totalCount);
+
   });
 </script>
 

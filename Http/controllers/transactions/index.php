@@ -5,13 +5,34 @@ use Core\Database;
 
 $db = App::resolve(Database::class);
 
+// Check if this is an AJAX request
+$isAjax = isset($_SERVER['HTTP_ACCEPT']) && strpos($_SERVER['HTTP_ACCEPT'], 'application/json') !== false;
+
+// Pagination settings
+$perPage = 6;
+$currentPage = isset($_GET['page']) && is_numeric($_GET['page']) ? (int)$_GET['page'] : 1;
+$offset = ($currentPage - 1) * $perPage;
+
 // Fetch all services for the dropdown
 $services = $db->query('SELECT id, name FROM services ORDER BY name')->get();
 
 // Fetch all car models for the dropdown
 $carModels = $db->query('SELECT id, name FROM car_models ORDER BY name')->get();
 
-// Fetch all transactions with car model name and service names (multiple)
+// Get total count of transactions
+$totalCount = $db->query('SELECT COUNT(DISTINCT t.id) as total FROM transactions t')->find();
+$totalPages = ceil($totalCount['total'] / $perPage);
+
+// Ensure current page is within bounds
+if ($currentPage < 1) {
+  $currentPage = 1;
+  $offset = 0;
+} elseif ($currentPage > $totalPages && $totalPages > 0) {
+  $currentPage = $totalPages;
+  $offset = ($currentPage - 1) * $perPage;
+}
+
+// Fetch transactions with pagination
 $transactions = $db->query('
     SELECT DISTINCT 
         t.*,
@@ -23,7 +44,11 @@ $transactions = $db->query('
     LEFT JOIN services s ON ts.service_id = s.id
     GROUP BY t.id, c.name
     ORDER BY t.date DESC, t.time_in DESC
-')->get();
+    LIMIT :limit OFFSET :offset
+', [
+  'limit' => $perPage,
+  'offset' => $offset
+])->get();
 
 // Process transactions to format data
 $processedTransactions = array_map(function ($transaction) {
@@ -61,10 +86,35 @@ $transactionsWithServiceIds = array_map(function ($transaction) use ($db) {
   return $transaction;
 }, $processedTransactions);
 
+// If this is an AJAX request, return JSON
+if ($isAjax) {
+  header('Content-Type: application/json');
+  echo json_encode([
+    'success' => true,
+    'transactions' => $transactionsWithServiceIds,
+    'pagination' => [
+      'current_page' => $currentPage,
+      'total_pages' => $totalPages,
+      'total_count' => (int)$totalCount['total'],
+      'per_page' => $perPage,
+      'offset' => $offset
+    ]
+  ]);
+  exit;
+}
+
+// Otherwise, render the view
 view("user/transactions/index.view.php", [
   'heading' => 'Transactions',
   'transactions' => $transactionsWithServiceIds,
   'services' => $services,
   'carModels' => $carModels,
-  'currentPage' => 'transactions'
+  'currentPage' => 'transactions',
+  'pagination' => [
+    'current_page' => $currentPage,
+    'total_pages' => $totalPages,
+    'total_count' => (int)$totalCount['total'],
+    'per_page' => $perPage,
+    'offset' => $offset
+  ]
 ]);

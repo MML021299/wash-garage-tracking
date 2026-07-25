@@ -108,6 +108,70 @@ require base_path('views/user/transactions/styles.php');
             </tbody>
           </table>
         </div>
+
+        <!-- Pagination Controls -->
+        <div id="paginationControls" class="d-flex justify-content-between align-items-center flex-wrap gap-3 mt-3">
+          <div class="pagination-info">
+            <span class="text-muted" id="paginationInfo">
+              <?php
+              $totalCount = $pagination['total_count'] ?? 0;
+              $perPage = $pagination['per_page'] ?? 8;
+              $currentPage = $pagination['current_page'] ?? 1;
+              $start = $totalCount > 0 ? (($currentPage - 1) * $perPage) + 1 : 0;
+              $end = $totalCount > 0 ? min($currentPage * $perPage, $totalCount) : 0;
+              ?>
+              Showing <?= $start ?> to <?= $end ?> of <?= $totalCount ?> entries
+            </span>
+          </div>
+          <nav aria-label="Transaction pagination">
+            <ul class="pagination pagination-sm mb-0" id="paginationList">
+              <!-- Prev button -->
+              <li class="page-item <?= ($pagination['current_page'] ?? 1) <= 1 ? 'disabled' : '' ?>">
+                <a class="page-link" href="#" data-page="<?= ($pagination['current_page'] ?? 1) - 1 ?>" aria-label="Previous">
+                  <i class="bi bi-chevron-left"></i>
+                </a>
+              </li>
+
+              <?php
+              $current = $pagination['current_page'] ?? 1;
+              $total = $pagination['total_pages'] ?? 1;
+              $startPage = max(1, $current - 2);
+              $endPage = min($total, $current + 2);
+
+              // Show first page if not in range
+              if ($startPage > 1): ?>
+                <li class="page-item">
+                  <a class="page-link" href="#" data-page="1">1</a>
+                </li>
+                <?php if ($startPage > 2): ?>
+                  <li class="page-item disabled"><span class="page-link">…</span></li>
+                <?php endif; ?>
+              <?php endif; ?>
+
+              <?php for ($i = $startPage; $i <= $endPage; $i++): ?>
+                <li class="page-item <?= $i === $current ? 'active' : '' ?>">
+                  <a class="page-link" href="#" data-page="<?= $i ?>"><?= $i ?></a>
+                </li>
+              <?php endfor; ?>
+
+              <?php if ($endPage < $total): ?>
+                <?php if ($endPage < $total - 1): ?>
+                  <li class="page-item disabled"><span class="page-link">…</span></li>
+                <?php endif; ?>
+                <li class="page-item">
+                  <a class="page-link" href="#" data-page="<?= $total ?>"><?= $total ?></a>
+                </li>
+              <?php endif; ?>
+
+              <!-- Next button -->
+              <li class="page-item <?= ($pagination['current_page'] ?? 1) >= ($pagination['total_pages'] ?? 1) || ($pagination['total_pages'] ?? 0) == 0 ? 'disabled' : '' ?>">
+                <a class="page-link" href="#" data-page="<?= ($pagination['current_page'] ?? 1) + 1 ?>" aria-label="Next">
+                  <i class="bi bi-chevron-right"></i>
+                </a>
+              </li>
+            </ul>
+          </nav>
+        </div>
       </div>
     </div>
   </div>

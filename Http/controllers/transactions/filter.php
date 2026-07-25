@@ -8,6 +8,11 @@ header('Content-Type: application/json');
 $db = App::resolve(Database::class);
 
 try {
+  // Pagination settings
+  $perPage = 6;
+  $currentPage = isset($_GET['page']) && is_numeric($_GET['page']) ? (int)$_GET['page'] : 1;
+  $offset = ($currentPage - 1) * $perPage;
+
   // Build the base query
   $sql = '
         SELECT DISTINCT 
@@ -37,12 +42,6 @@ try {
   if (!empty($_GET['paid'])) {
     $sql .= ' AND t.paid = :paid';
     $params['paid'] = $_GET['paid'];
-  }
-
-  // Service filter - search by service name
-  if (!empty($_GET['service'])) {
-    $sql .= ' AND s.name ILIKE :service';
-    $params['service'] = '%' . $_GET['service'] . '%';
   }
 
   // Service code filter - exact match or partial
@@ -84,11 +83,56 @@ try {
     $params['date_completed_to'] = $_GET['date_completed_to'];
   }
 
-  // Group by to handle multiple services
-  $sql .= ' GROUP BY t.id, c.name';
+  // Get total count for pagination - FIX: Build count query properly
+  $countSql = 'SELECT COUNT(DISTINCT t.id) as total FROM transactions t
+        JOIN car_models c ON t.car_model_id = c.id
+        LEFT JOIN transaction_services ts ON t.id = ts.transaction_id
+        LEFT JOIN services s ON ts.service_id = s.id
+        WHERE 1=1';
 
-  // Order by date and time
+  // Copy the same WHERE conditions to count query
+  if (!empty($_GET['bay'])) {
+    $countSql .= ' AND t.bay = :bay';
+  }
+  if (!empty($_GET['status'])) {
+    $countSql .= ' AND t.status = :status';
+  }
+  if (!empty($_GET['paid'])) {
+    $countSql .= ' AND t.paid = :paid';
+  }
+  if (!empty($_GET['service_code'])) {
+    $countSql .= ' AND t.service_code ILIKE :service_code';
+  }
+  if (isset($_GET['amount_min']) && $_GET['amount_min'] !== '' && is_numeric($_GET['amount_min'])) {
+    $countSql .= ' AND t.amount >= :amount_min';
+  }
+  if (isset($_GET['amount_max']) && $_GET['amount_max'] !== '' && is_numeric($_GET['amount_max'])) {
+    $countSql .= ' AND t.amount <= :amount_max';
+  }
+  if (!empty($_GET['date_in_from'])) {
+    $countSql .= ' AND t.date >= :date_in_from';
+  }
+  if (!empty($_GET['date_in_to'])) {
+    $countSql .= ' AND t.date <= :date_in_to';
+  }
+  if (!empty($_GET['date_completed_from'])) {
+    $countSql .= ' AND t.date_completed >= :date_completed_from';
+  }
+  if (!empty($_GET['date_completed_to'])) {
+    $countSql .= ' AND t.date_completed <= :date_completed_to';
+  }
+
+  // Execute count query
+  $totalResult = $db->query($countSql, $params)->find();
+  $totalCount = $totalResult['total'] ?? 0;
+  $totalPages = ceil($totalCount / $perPage);
+
+  // Add GROUP BY and ORDER BY to main query
+  $sql .= ' GROUP BY t.id, c.name';
   $sql .= ' ORDER BY t.date DESC, t.time_in DESC';
+  $sql .= ' LIMIT :limit OFFSET :offset';
+  $params['limit'] = $perPage;
+  $params['offset'] = $offset;
 
   // Execute query
   $transactions = $db->query($sql, $params)->get();
@@ -122,7 +166,14 @@ try {
   echo json_encode([
     'success' => true,
     'transactions' => $formattedTransactions,
-    'count' => count($formattedTransactions)
+    'count' => count($formattedTransactions),
+    'pagination' => [
+      'current_page' => $currentPage,
+      'total_pages' => (int)$totalPages,
+      'total_count' => (int)$totalCount,
+      'per_page' => $perPage,
+      'offset' => $offset
+    ]
   ]);
 } catch (Exception $e) {
   http_response_code(400);
