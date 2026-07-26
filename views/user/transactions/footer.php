@@ -2098,7 +2098,7 @@
     let pendingDeleteId = null;
 
     // ========== EXPORT TO EXCEL FUNCTION ==========
-    function exportToExcel(data) {
+    async function exportToExcel(data) {
       // Include SheetJS library dynamically
       const script = document.createElement('script');
       script.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
@@ -2148,39 +2148,18 @@
         const ws = XLSX.utils.aoa_to_sheet(excelData);
 
         // Set column widths
-        ws['!cols'] = [{
-            wch: 18
-          }, // Service Code
-          {
-            wch: 40
-          }, // Services
-          {
-            wch: 15
-          }, // Amount
-          {
-            wch: 12
-          }, // Bay
-          {
-            wch: 20
-          }, // Car Model
-          {
-            wch: 18
-          }, // Date In
-          {
-            wch: 15
-          }, // Time In
-          {
-            wch: 20
-          }, // Date Completed
-          {
-            wch: 18
-          }, // Time Completed
-          {
-            wch: 18
-          }, // Status
-          {
-            wch: 12
-          } // Paid
+        ws['!cols'] = [
+          { wch: 18 }, // Service Code
+          { wch: 40 }, // Services
+          { wch: 15 }, // Amount
+          { wch: 12 }, // Bay
+          { wch: 20 }, // Car Model
+          { wch: 18 }, // Date In
+          { wch: 15 }, // Time In
+          { wch: 20 }, // Date Completed
+          { wch: 18 }, // Time Completed
+          { wch: 18 }, // Status
+          { wch: 12 }  // Paid
         ];
         // Add to workbook
         XLSX.utils.book_append_sheet(wb, ws, 'Transactions');
@@ -2236,7 +2215,7 @@
     }
 
     // ========== EXPORT TO PDF FUNCTION ==========
-    function exportToPDF(data) {
+    async function exportToPDF(data) {
       // Include jsPDF and autoTable libraries dynamically
       const script1 = document.createElement('script');
       script1.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
@@ -2266,9 +2245,7 @@
           throw new Error('jsPDF library not loaded');
         }
 
-        const {
-          jsPDF
-        } = window.jspdf;
+        const { jsPDF } = window.jspdf;
         const doc = new jsPDF('landscape', 'mm', 'a4');
 
         // Add title
@@ -2323,39 +2300,17 @@
             halign: 'center'
           },
           columnStyles: {
-            0: {
-              cellWidth: 20
-            }, // Service Code
-            1: {
-              cellWidth: 45
-            }, // Services - wider
-            2: {
-              cellWidth: 18
-            }, // Amount
-            3: {
-              cellWidth: 15
-            }, // Bay
-            4: {
-              cellWidth: 28
-            }, // Car Model
-            5: {
-              cellWidth: 22
-            }, // Date In
-            6: {
-              cellWidth: 18
-            }, // Time In
-            7: {
-              cellWidth: 25
-            }, // Date Completed
-            8: {
-              cellWidth: 18
-            }, // Time Completed
-            9: {
-              cellWidth: 18
-            }, // Status
-            10: {
-              cellWidth: 15
-            } // Paid
+            0: { cellWidth: 20 },  // Service Code
+            1: { cellWidth: 45 },  // Services - wider
+            2: { cellWidth: 18 },  // Amount
+            3: { cellWidth: 15 },  // Bay
+            4: { cellWidth: 28 },  // Car Model
+            5: { cellWidth: 22 },  // Date In
+            6: { cellWidth: 18 },  // Time In
+            7: { cellWidth: 25 },  // Date Completed
+            8: { cellWidth: 18 },  // Time Completed
+            9: { cellWidth: 18 },  // Status
+            10: { cellWidth: 15 }  // Paid
           }
         });
 
@@ -2473,6 +2428,45 @@
       printWindow.document.close();
     }
 
+    // ========== FETCH ALL TRANSACTIONS FOR EXPORT ==========
+    async function fetchAllTransactionsForExport() {
+      try {
+        const hasFilters = Object.keys(currentFilters).length > 0;
+
+        let url;
+        if (hasFilters) {
+          // Use filter endpoint with export flag to get all matching records
+          const params = new URLSearchParams(currentFilters);
+          params.set('export', 'true');
+          url = `/transactions/filter?${params.toString()}`;
+        } else {
+          // Use dedicated export endpoint
+          url = `/transactions/export`;
+        }
+
+        const response = await fetch(url, {
+          headers: {
+            'Accept': 'application/json'
+          }
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to fetch transactions for export');
+        }
+
+        const result = await response.json();
+
+        if (result.success) {
+          return result.transactions;
+        } else {
+          throw new Error(result.message || 'Failed to fetch transactions');
+        }
+      } catch (error) {
+        console.error('Error fetching transactions for export:', error);
+        throw error;
+      }
+    }
+
     // ========== EXPORT FUNCTIONALITY WITH PREVIEW ==========
     const exportBtn = document.getElementById('exportBtn');
     const exportModalElement = document.getElementById('exportModal');
@@ -2513,13 +2507,46 @@
       }
     }
 
-    // Get transaction count
-    function updateExportCount() {
-      const rows = tableBody.querySelectorAll('tr');
-      const hasEmptyMessage = rows.length === 1 && rows[0].querySelector('td[colspan="12"]');
-      const actualCount = hasEmptyMessage ? 0 : rows.length;
-      exportCount.textContent = actualCount > 0 ? `${actualCount} ` : '0 ';
-      return actualCount;
+    // Update export count - fetches actual count from server
+    async function updateExportCount() {
+      try {
+        const hasFilters = Object.keys(currentFilters).length > 0;
+        let url;
+        if (hasFilters) {
+          const params = new URLSearchParams(currentFilters);
+          params.set('count_only', 'true');
+          url = `/transactions/filter?${params.toString()}`;
+        } else {
+          url = `/transactions/export?count_only=true`;
+        }
+
+        const response = await fetch(url, {
+          headers: {
+            'Accept': 'application/json'
+          }
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to get count');
+        }
+
+        const result = await response.json();
+        if (result.success) {
+          const count = result.count || 0;
+          exportCount.textContent = count > 0 ? `${count} ` : '0 ';
+          return count;
+        } else {
+          throw new Error(result.message || 'Failed to get count');
+        }
+      } catch (error) {
+        console.error('Error getting export count:', error);
+        // Fallback to table row count
+        const rows = tableBody.querySelectorAll('tr');
+        const hasEmptyMessage = rows.length === 1 && rows[0].querySelector('td[colspan="12"]');
+        const actualCount = hasEmptyMessage ? 0 : rows.length;
+        exportCount.textContent = actualCount > 0 ? `${actualCount} ` : '0 ';
+        return actualCount;
+      }
     }
 
     // Open export modal
@@ -2528,9 +2555,9 @@
       confirmExportBtn.disabled = true;
       confirmExportBtn.innerHTML = '<i class="bi bi-download me-1"></i> Download';
       exportCards.forEach(card => card.classList.remove('selected'));
-      updateExportCount();
-      // Reset to options view
       showExportOptionsView();
+      // Update count with actual total
+      updateExportCount();
       exportModal.show();
     });
 
@@ -2545,8 +2572,8 @@
       });
     });
 
-    // Generate preview
-    function generatePreview(format) {
+    // Generate preview - fetches all data from server
+    async function generatePreview(format) {
       // Show preview container, hide options
       exportOptionsContainer.style.display = 'none';
       exportPreviewContainer.style.display = 'block';
@@ -2560,96 +2587,49 @@
           <div class="spinner-border text-primary" role="status">
             <span class="visually-hidden">Loading preview...</span>
           </div>
-          <p class="text-muted mt-2">Generating preview...</p>
+          <p class="text-muted mt-2">Loading all transactions...</p>
         </div>
       `;
 
-      // Get data
-      const rows = tableBody.querySelectorAll('tr');
-      const hasEmptyMessage = rows.length === 1 && rows[0].querySelector('td[colspan="12"]');
+      try {
+        // Fetch all transactions for export
+        const transactions = await fetchAllTransactionsForExport();
 
-      if (hasEmptyMessage || rows.length === 0) {
-        exportPreviewContent.innerHTML = `
-          <div class="text-center py-5 text-muted">
-            <i class="bi bi-inbox fs-1 d-block mb-3"></i>
-            <p>No transactions to preview</p>
-          </div>
-        `;
-        confirmExportBtn.disabled = true;
-        return;
-      }
-
-      // Collect data from table
-      const transactions = [];
-      rows.forEach(row => {
-        const cells = row.querySelectorAll('td');
-        if (cells.length === 1 && cells[0].getAttribute('colspan')) {
-          return;
-        }
-        const transactionData = {};
-        const headers = ['Service Code', 'Services', 'Amount', 'Bay', 'Car Model', 'Date In', 'Time In', 'Date Completed', 'Time Completed', 'Status', 'Paid'];
-
-        for (let i = 0; i < cells.length - 1 && i < headers.length; i++) {
-          let cellContent = cells[i].textContent.trim();
-          if (i === 1) {
-            const serviceTags = cells[i].querySelectorAll('.service-tag');
-            if (serviceTags.length > 0) {
-              const serviceNames = [];
-              serviceTags.forEach(tag => {
-                serviceNames.push(tag.textContent.trim());
-              });
-              cellContent = serviceNames.join(', ');
-            } else {
-              cellContent = '';
-            }
-          } else if (i === 2) {
-            cellContent = cellContent.replace(/[₱,]/g, '').trim();
-          } else if (i === 9 || i === 10) {
-            const badge = cells[i].querySelector('.badge');
-            if (badge) {
-              cellContent = badge.textContent.trim();
-            }
-          }
-          transactionData[headers[i]] = cellContent;
-        }
-        if (Object.keys(transactionData).length > 0) {
-          transactions.push(transactionData);
-        }
-      });
-
-      currentTransactionsData = transactions;
-
-      if (transactions.length === 0) {
-        exportPreviewContent.innerHTML = `
-          <div class="text-center py-5 text-muted">
-            <i class="bi bi-inbox fs-1 d-block mb-3"></i>
-            <p>No transactions to preview</p>
-          </div>
-        `;
-        confirmExportBtn.disabled = true;
-        return;
-      }
-
-      // Generate preview based on format
-      setTimeout(() => {
-        try {
-          if (format === 'excel') {
-            generateExcelPreview(transactions);
-          } else if (format === 'pdf') {
-            generatePDFPreview(transactions);
-          }
-          confirmExportBtn.disabled = false;
-        } catch (error) {
-          console.error('Preview generation error:', error);
+        if (!transactions || transactions.length === 0) {
           exportPreviewContent.innerHTML = `
-            <div class="text-center py-5 text-danger">
-              <i class="bi bi-exclamation-triangle-fill fs-1 d-block mb-3"></i>
-              <p>Error generating preview. Please try again.</p>
+            <div class="text-center py-5 text-muted">
+              <i class="bi bi-inbox fs-1 d-block mb-3"></i>
+              <p>No transactions to export</p>
             </div>
           `;
           confirmExportBtn.disabled = true;
+          return;
         }
-      }, 300);
+
+        // Store the data for export
+        currentTransactionsData = transactions;
+
+        // Update count
+        exportCount.textContent = `${transactions.length} `;
+
+        // Generate preview based on format
+        if (format === 'excel') {
+          generateExcelPreview(transactions);
+        } else if (format === 'pdf') {
+          generatePDFPreview(transactions);
+        }
+        confirmExportBtn.disabled = false;
+      } catch (error) {
+        console.error('Preview generation error:', error);
+        exportPreviewContent.innerHTML = `
+          <div class="text-center py-5 text-danger">
+            <i class="bi bi-exclamation-triangle-fill fs-1 d-block mb-3"></i>
+            <p>Error loading transactions. Please try again.</p>
+            <p class="small text-muted">${error.message}</p>
+          </div>
+        `;
+        confirmExportBtn.disabled = true;
+      }
     }
 
     // Generate Excel preview - shows realistic Excel-like preview
@@ -2686,8 +2666,8 @@
                 <tbody>
       `;
 
-      // Show all data in preview (but limit to 50 rows for performance)
-      const previewData = data.slice(0, 50);
+      // Show all data in preview (but limit to 100 rows for performance)
+      const previewData = data.slice(0, 100);
       previewData.forEach((item, index) => {
         let servicesValue = item['Services'] || '';
         if (Array.isArray(servicesValue)) {
@@ -2732,7 +2712,7 @@
           <div class="excel-preview-footer">
             <span class="text-muted small">
               <i class="bi bi-info-circle me-1"></i>
-              ${data.length > 50 ? `Showing first 50 of ${data.length} rows. ` : ''}
+              ${data.length > 100 ? `Showing first 100 of ${data.length} rows. ` : ''}
               Full Excel file will contain all ${data.length} transaction${data.length !== 1 ? 's' : ''}.
             </span>
           </div>

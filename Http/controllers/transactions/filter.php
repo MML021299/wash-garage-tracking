@@ -8,7 +8,11 @@ header('Content-Type: application/json');
 $db = App::resolve(Database::class);
 
 try {
-  // Pagination settings
+  // Check if this is an export request (no pagination)
+  $isExport = isset($_GET['export']) && $_GET['export'] === 'true';
+  $countOnly = isset($_GET['count_only']) && $_GET['count_only'] === 'true';
+
+  // Pagination settings (only for non-export requests)
   $perPage = 6;
   $currentPage = isset($_GET['page']) && is_numeric($_GET['page']) ? (int)$_GET['page'] : 1;
   $offset = ($currentPage - 1) * $perPage;
@@ -83,7 +87,7 @@ try {
     $params['date_completed_to'] = $_GET['date_completed_to'];
   }
 
-  // Get total count for pagination - FIX: Build count query properly
+  // Get total count for pagination
   $countSql = 'SELECT COUNT(DISTINCT t.id) as total FROM transactions t
         JOIN car_models c ON t.car_model_id = c.id
         LEFT JOIN transaction_services ts ON t.id = ts.transaction_id
@@ -125,6 +129,49 @@ try {
   // Execute count query
   $totalResult = $db->query($countSql, $params)->find();
   $totalCount = $totalResult['total'] ?? 0;
+
+  // If count_only, return just the count
+  if ($countOnly) {
+    echo json_encode([
+      'success' => true,
+      'count' => (int)$totalCount
+    ]);
+    exit;
+  }
+
+  // For export, get all records without pagination
+  if ($isExport) {
+    $sql .= ' GROUP BY t.id, c.name';
+    $sql .= ' ORDER BY t.date DESC, t.time_in DESC';
+
+    $transactions = $db->query($sql, $params)->get();
+
+    $formattedTransactions = array_map(function ($transaction) {
+      $services = $transaction['service_names'] ? explode(', ', $transaction['service_names']) : [];
+      return [
+        'Service Code' => $transaction['service_code'] ?? '-',
+        'Services' => $services,
+        'Amount' => number_format($transaction['amount'], 2),
+        'Bay' => $transaction['bay'],
+        'Car Model' => $transaction['car_model_name'],
+        'Date In' => date('M d, Y', strtotime($transaction['date'])),
+        'Time In' => date('h:i A', strtotime($transaction['time_in'])),
+        'Date Completed' => $transaction['date_completed'] ? date('M d, Y', strtotime($transaction['date_completed'])) : '-',
+        'Time Completed' => $transaction['time_completed'] ? date('h:i A', strtotime($transaction['time_completed'])) : '-',
+        'Status' => $transaction['status'],
+        'Paid' => $transaction['paid'] ?? 'No'
+      ];
+    }, $transactions);
+
+    echo json_encode([
+      'success' => true,
+      'transactions' => $formattedTransactions,
+      'count' => count($formattedTransactions)
+    ]);
+    exit;
+  }
+
+  // Regular paginated response
   $totalPages = ceil($totalCount / $perPage);
 
   // Add GROUP BY and ORDER BY to main query

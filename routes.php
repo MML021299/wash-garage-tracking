@@ -16,6 +16,7 @@ $router->get('/transactions/filter', '/transactions/filter.php')->only('auth');
 $router->post('/transactions/create', '/transactions/create.php')->only('auth');
 $router->post('/transactions/update', '/transactions/update.php')->only('auth');
 $router->post('/transactions/delete', '/transactions/delete.php')->only('auth');
+$router->get('/transactions/export', '/transactions/export.php')->only('auth');
 
 $router->post('/services/create', '/services/create.php')->only('auth');
 $router->post('/services/delete', '/services/delete.php')->only('auth');
