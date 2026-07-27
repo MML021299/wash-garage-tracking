@@ -8,6 +8,16 @@ header('Content-Type: application/json');
 $db = App::resolve(Database::class);
 
 try {
+  // Verify user is admin (double-check)
+  if (!isset($_SESSION['user']) || !isset($_SESSION['user']['is_admin']) || $_SESSION['user']['is_admin'] !== true) {
+    http_response_code(403);
+    echo json_encode([
+      'success' => false,
+      'message' => 'Unauthorized. Only administrators can delete transactions.'
+    ]);
+    exit;
+  }
+
   $id = $_POST['id'] ?? null;
   if (!$id) {
     throw new Exception('Transaction ID is required');

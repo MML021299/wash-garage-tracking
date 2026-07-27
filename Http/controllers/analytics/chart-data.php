@@ -5,6 +5,16 @@ use Core\Database;
 
 header('Content-Type: application/json');
 
+// Redirect non-admins
+if (!isset($_SESSION['user']) || !isset($_SESSION['user']['is_admin']) || $_SESSION['user']['is_admin'] !== true) {
+  http_response_code(403);
+  echo json_encode([
+    'success' => false,
+    'message' => 'Unauthorized access'
+  ]);
+  exit();
+}
+
 $db = App::resolve(Database::class);
 
 try {

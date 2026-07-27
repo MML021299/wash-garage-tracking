@@ -318,18 +318,30 @@
       Transactions
     </a>
 
-    <a href="/analytics" class="nav-item <?php echo ($currentPage ?? '') === 'analytics' ? 'active' : ''; ?>" data-page="analytics">
-      <i class="bi bi-graph-up-arrow"></i>
-      Analytics
-    </a>
+    <?php if (isset($_SESSION['user']['is_admin']) && $_SESSION['user']['is_admin'] === true): ?>
+      <a href="/analytics" class="nav-item <?php echo ($currentPage ?? '') === 'analytics' ? 'active' : ''; ?>" data-page="analytics">
+        <i class="bi bi-graph-up-arrow"></i>
+        Analytics
+      </a>
+    <?php endif; ?>
   </nav>
 
   <!-- Sidebar Footer with User Info -->
   <div class="sidebar-footer">
     <div class="user-info">
-      <div class="user-avatar" id="sidebarUserAvatar">U</div>
+      <div class="user-avatar" id="sidebarUserAvatar">
+        <?php
+        $initial = isset($_SESSION['user']['username']) ? strtoupper(substr($_SESSION['user']['username'], 0, 1)) : 'U';
+        echo $initial;
+        ?>
+      </div>
       <div>
-        <div class="user-name" id="sidebarUserName">User</div>
+        <div class="user-name" id="sidebarUserName">
+          <?php echo $_SESSION['user']['username'] ?? 'User'; ?>
+          <?php if (isset($_SESSION['user']['is_admin']) && $_SESSION['user']['is_admin'] === true): ?>
+            <span class="badge bg-primary ms-1" style="font-size: 0.6rem; padding: 2px 6px;">Admin</span>
+          <?php endif; ?>
+        </div>
         <div class="user-role">Carwash Pro</div>
       </div>
     </div>
@@ -342,15 +354,6 @@
     const sidebarWrapper = document.getElementById('sidebarWrapper');
     const sidebarOverlay = document.getElementById('sidebarOverlay');
     const sidebarCloseBtn = document.getElementById('sidebarCloseBtn');
-
-    // User info from session
-    let currentUser = `<?= $_SESSION['user']['username'] ?? 'User' ?>`;
-    if (currentUser) {
-      const avatarEl = document.getElementById('sidebarUserAvatar');
-      const nameEl = document.getElementById('sidebarUserName');
-      if (avatarEl) avatarEl.innerText = currentUser.charAt(0).toUpperCase();
-      if (nameEl) nameEl.innerText = currentUser;
-    }
 
     // Function to toggle sidebar
     window.toggleSidebar = function(forceState) {

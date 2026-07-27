@@ -26,16 +26,19 @@ require base_path('views/user/home/styles.php');
               </div>
             </a>
           </div>
-          <div class="col-md-6 col-lg-4">
-            <a href="/analytics" class="text-decoration-none">
-              <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                  <h5 class="card-title text-success"><i class="bi bi-graph-up-arrow me-2"></i>Analytics</h5>
-                  <p class="card-text text-muted small">Track your business performance and insights.</p>
+
+          <?php if (isset($_SESSION['user']['is_admin']) && $_SESSION['user']['is_admin'] === true): ?>
+            <div class="col-md-6 col-lg-4">
+              <a href="/analytics" class="text-decoration-none">
+                <div class="card border-0 shadow-sm h-100">
+                  <div class="card-body">
+                    <h5 class="card-title text-success"><i class="bi bi-graph-up-arrow me-2"></i>Analytics</h5>
+                    <p class="card-text text-muted small">Track your business performance and insights.</p>
+                  </div>
                 </div>
-              </div>
-            </a>
-          </div>
+              </a>
+            </div>
+          <?php endif; ?>
         </div>
       </div>
     </div>

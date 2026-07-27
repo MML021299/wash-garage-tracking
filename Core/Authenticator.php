@@ -12,7 +12,8 @@ class Authenticator {
             if (password_verify($password, $user['password'])) {
                 $this->login([
                     'username' => $username,
-                    'id' => $user['id']
+                    'id' => $user['id'],
+                    'is_admin' => $user['is_admin']
                 ]);
             
                 return true;
@@ -25,7 +26,8 @@ class Authenticator {
     public function login($user) {
         $_SESSION['user'] = [
             'username' => $user['username'],
-            'user_id' => $user['id']
+            'user_id' => $user['id'],
+            'is_admin' => $user['is_admin']
         ];
     
         session_regenerate_id(true);

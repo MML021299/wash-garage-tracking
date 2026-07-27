@@ -2,6 +2,9 @@
 
 <script>
   document.addEventListener('DOMContentLoaded', function() {
+    // Check if user is admin
+    const isAdmin = <?= isset($_SESSION['user']['is_admin']) && $_SESSION['user']['is_admin'] === true ? 'true' : 'false' ?>;
+
     // Initialize sidebar state - ensure it's closed on mobile
     if (window.innerWidth < 768 && typeof window.toggleSidebar === 'function') {
       window.toggleSidebar(false);
@@ -3126,9 +3129,9 @@
               <button class="btn btn-outline-primary edit-transaction" data-id="${transaction.id}" title="Edit">
                 <i class="bi bi-pencil"></i>
               </button>
-              <button class="btn btn-outline-danger delete-transaction" data-id="${transaction.id}" title="Delete">
+              ${isAdmin ? `<button class="btn btn-outline-danger delete-transaction" data-id="${transaction.id}" title="Delete">
                 <i class="bi bi-trash"></i>
-              </button>
+              </button>` : ''}
             </div>
           </td>
         `;
@@ -3139,10 +3142,12 @@
           editTransaction(id);
         });
 
-        row.querySelector('.delete-transaction').addEventListener('click', function() {
-          const id = this.dataset.id;
-          confirmDeleteTransaction(id);
-        });
+        if (isAdmin) {
+          row.querySelector('.delete-transaction').addEventListener('click', function() {
+            const id = this.dataset.id;
+            confirmDeleteTransaction(id);
+          });
+        }
 
         tableBody.appendChild(row);
 
@@ -3317,9 +3322,9 @@
             <button class="btn btn-outline-primary edit-transaction" data-id="${transaction.id}" title="Edit">
               <i class="bi bi-pencil"></i>
             </button>
-            <button class="btn btn-outline-danger delete-transaction" data-id="${transaction.id}" title="Delete">
+            ${isAdmin ? `<button class="btn btn-outline-danger delete-transaction" data-id="${transaction.id}" title="Delete">
               <i class="bi bi-trash"></i>
-            </button>
+            </button>` : ''}
           </div>
         </td>
       `;
@@ -3330,10 +3335,12 @@
         editTransaction(id);
       });
 
-      row.querySelector('.delete-transaction').addEventListener('click', function() {
-        const id = this.dataset.id;
-        confirmDeleteTransaction(id);
-      });
+      if (isAdmin) {
+        row.querySelector('.delete-transaction').addEventListener('click', function() {
+          const id = this.dataset.id;
+          confirmDeleteTransaction(id);
+        });
+      }
 
       // Append row and trigger animation
       tableBody.appendChild(row);
@@ -3937,12 +3944,14 @@
     });
 
     // Delete buttons (initial load)
-    document.querySelectorAll('.delete-transaction').forEach(btn => {
-      btn.addEventListener('click', function() {
-        const id = this.dataset.id;
-        confirmDeleteTransaction(id);
+    if (isAdmin) {
+      document.querySelectorAll('.delete-transaction').forEach(btn => {
+        btn.addEventListener('click', function() {
+          const id = this.dataset.id;
+          confirmDeleteTransaction(id);
+        });
       });
-    });
+    }
 
     // Enter key to submit form
     form.addEventListener('keypress', function(e) {

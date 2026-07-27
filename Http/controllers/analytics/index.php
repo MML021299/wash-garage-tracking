@@ -3,6 +3,12 @@
 use Core\App;
 use Core\Database;
 
+// Redirect non-admins
+if (!isset($_SESSION['user']) || !isset($_SESSION['user']['is_admin']) || $_SESSION['user']['is_admin'] !== true) {
+  header('Location: /transactions');
+  exit();
+}
+
 $db = App::resolve(Database::class);
 
 // Fetch total transactions count
