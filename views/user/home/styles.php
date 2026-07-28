@@ -13,6 +13,18 @@
     transition: padding-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
+  /* Main content wrapper - will be pushed when sidebar is open on desktop */
+  .main-content-wrapper {
+    transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    padding: 1rem;
+  }
+
+  @media (min-width: 768px) {
+    body.sidebar-open .main-content-wrapper {
+      margin-left: 280px;
+    }
+  }
+
   /* Page content area */
   .page-content {
     padding: 1.5rem;
@@ -66,5 +78,45 @@
 
   a.text-decoration-none .card {
     height: 100%;
+  }
+
+  /* Card color variants - matching Transactions page style */
+  .card-title.text-primary {
+    color: #0d6efd !important;
+  }
+
+  .card-title.text-info {
+    color: #0dcaf0 !important;
+  }
+
+  .card-title.text-success {
+    color: #198754 !important;
+  }
+
+  .card-title.text-warning {
+    color: #ffc107 !important;
+  }
+
+  .card-title.text-danger {
+    color: #dc3545 !important;
+  }
+
+  /* Responsive adjustments */
+  @media (max-width: 576px) {
+    .page-content {
+      padding: 0.75rem;
+    }
+
+    .card-body {
+      padding: 1rem !important;
+    }
+
+    .card-title {
+      font-size: 1rem;
+    }
+
+    .card-text {
+      font-size: 0.85rem;
+    }
   }
 </style>

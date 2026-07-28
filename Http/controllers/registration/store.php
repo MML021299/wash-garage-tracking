@@ -90,20 +90,23 @@ try {
             last_name, 
             username, 
             password, 
-            status
+            is_admin,
+            is_active
         ) VALUES(
             :firstName, 
             :lastName, 
             :username, 
             :password, 
-            :status
+            :is_admin,
+            :is_active
         )',
         [
             'firstName' => $firstName,
             'lastName' => $lastName,
             'username' => $username,
             'password' => password_hash($password, PASSWORD_DEFAULT),
-            'status' => 'Pending'
+            'is_admin' => false,
+            'is_active' => false
         ]
     );
 

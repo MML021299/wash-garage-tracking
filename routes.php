@@ -2,12 +2,9 @@
 
 $router->get('/', '/index.php')->only('guest');
 
-// Disable for now
-// $router->get('/users', '/users/index.php')->only('auth');
-// $router->delete('/users', '/users/destroy.php')->only('auth');
-// $router->patch('/users/update', '/users/update.php')->only('auth');
-// $router->get('/user/check-admin', '/users/check-admin.php')->only('auth');
-// $router->post('/user/role-update', '/users/role-update.php')->only('auth');
+$router->get('/users', '/users/index.php')->only('admin');
+$router->post('/users/update', '/users/update.php')->only('admin');
+$router->post('/users/delete', '/users/delete.php')->only('admin');
 
 $router->get('/home', '/home/index.php')->only('auth');
 

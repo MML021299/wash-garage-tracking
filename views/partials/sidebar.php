@@ -323,6 +323,10 @@
         <i class="bi bi-graph-up-arrow"></i>
         Analytics
       </a>
+      <a href="/users" class="nav-item <?php echo ($currentPage ?? '') === 'users' ? 'active' : ''; ?>" data-page="users">
+        <i class="bi bi-people"></i>
+        Users Management
+      </a>
     <?php endif; ?>
   </nav>
 

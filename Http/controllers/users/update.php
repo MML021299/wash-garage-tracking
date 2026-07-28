@@ -2,73 +2,130 @@
 
 use Core\App;
 use Core\Database;
-use Core\Validator;
 
-// find corresponding note
-$db = App::resolve(Database::class);
+header('Content-Type: application/json');
 
-// $currentUserId = 3;
-$errors = [];
-
-date_default_timezone_set('Asia/Manila');
-
-$currentDateTime = date('Y-m-d h:i A');
-
-// $communication = $db->query('select * from communication where id = :id', [
-//   'id' => $_POST['id']
-// ])->findOrFail();
-
-// // authorize current user
-// authorize($note['user_id'] === $currentUserId);
-
-// // validate the form
-// if (! Validator::string($_POST['body'], 1, 1000)) {
-//     $errors['body'] = 'A body of no more than 1000 characters is required.';
-// }
-
-// if ($_POST['newPassword'] != $_POST['confirmPassword']) {
-//   $errors['password'] = 'Passwords do not match';
-// }
-
-// // if no validation error, update
-// if (count($errors)) {
-//   return view("users.view.php", [
-//     'heading' => 'Users',
-//     // 'note' => $note,
-//     'errors' => $errors
-//   ]);
-// }
-
-// dd($_POST);
-
-$query = 'UPDATE users SET name = :name, username = :username, status = :status, isAdmin = :isAdmin';
-
-$params = [
-  'id' => $_POST['id'],
-  'name' => $_POST['name'],
-  'username' => $_POST['username'],
-  'status' => $_POST['status'],
-  'isAdmin' => $_POST['isAdmin']
-];
-
-if (!empty($_POST['newPassword'])) {
-  $query .= ", password = :password";
-  $params['password'] = password_hash($_POST['newPassword'], PASSWORD_BCRYPT);
+// Check if user is admin
+if (!isset($_SESSION['user']) || !isset($_SESSION['user']['is_admin']) || $_SESSION['user']['is_admin'] !== true) {
+  http_response_code(403);
+  echo json_encode([
+    'success' => false,
+    'message' => 'Unauthorized. Only administrators can update users.'
+  ]);
+  exit;
 }
 
-$query .= " WHERE id = :id";
+$db = App::resolve(Database::class);
 
-$db->query($query, $params);
+try {
+  $id = $_POST['id'] ?? null;
+  if (!$id) {
+    throw new Exception('User ID is required');
+  }
 
-// $db->query('update users set name = :name, username = :username, password = :password, 
-//   status = :status, isAdmin = :isAdmin where id = :id', [
-//   'id' => $_POST['id'],
-//   'name' => $_POST['name'],
-//   'username' => $_POST['username'],
-//   'status' => $_POST['status'],
-//   'isAdmin' => $_POST['isAdmin'],
-//   'password' => password_hash($_POST['newPassword'], PASSWORD_BCRYPT)
-// ]);
+  // Check if user exists
+  $existingUser = $db->query('SELECT * FROM users WHERE id = :id', ['id' => $id])->find();
+  if (!$existingUser) {
+    throw new Exception('User not found');
+  }
 
-header('location: /users');
-die();
+  // Prevent admin from changing their own admin status or deactivating themselves
+  if ($id == $_SESSION['user']['user_id']) {
+    $isAdmin = isset($_POST['is_admin']) && $_POST['is_admin'] == '1' ? 'true' : 'false';
+    $isActive = isset($_POST['is_active']) && $_POST['is_active'] == '1' ? 'true' : 'false';
+
+    if (!$isAdmin) {
+      throw new Exception('You cannot remove your own admin privileges');
+    }
+    if (!$isActive) {
+      throw new Exception('You cannot deactivate your own account');
+    }
+  }
+
+  $firstName = trim($_POST['first_name'] ?? '');
+  $lastName = trim($_POST['last_name'] ?? '');
+  $username = trim($_POST['username'] ?? '');
+  $password = $_POST['password'] ?? '';
+  $isAdmin = isset($_POST['is_admin']) && $_POST['is_admin'] == '1' ? 'true' : 'false';
+  $isActive = isset($_POST['is_active']) && $_POST['is_active'] == '1' ? 'true' : 'false';
+
+  $errors = [];
+
+  if (empty($firstName)) {
+    $errors['first_name'] = 'First name is required';
+  }
+  if (empty($lastName)) {
+    $errors['last_name'] = 'Last name is required';
+  }
+  if (empty($username)) {
+    $errors['username'] = 'Username is required';
+  }
+
+  // Check if username already exists (excluding current user)
+  if (!empty($username) && $username !== $existingUser['username']) {
+    $existingUsername = $db->query('SELECT id FROM users WHERE username = :username AND id != :id', [
+      'username' => $username,
+      'id' => $id
+    ])->find();
+
+    if ($existingUsername) {
+      $errors['username'] = 'Username is already taken';
+    }
+  }
+
+  if (!empty($errors)) {
+    http_response_code(422);
+    echo json_encode([
+      'success' => false,
+      'message' => 'Validation failed',
+      'errors' => $errors
+    ]);
+    exit;
+  }
+
+  // Build update query
+  $updateFields = [
+    'first_name' => $firstName,
+    'last_name' => $lastName,
+    'username' => $username,
+    'is_admin' => $isAdmin,
+    'is_active' => $isActive,
+    'id' => $id
+  ];
+
+  $sql = 'UPDATE users SET 
+            first_name = :first_name, 
+            last_name = :last_name, 
+            username = :username, 
+            is_admin = :is_admin, 
+            is_active = :is_active';
+
+  // Include password if provided
+  if (!empty($password)) {
+    $sql .= ', password = :password';
+    $updateFields['password'] = password_hash($password, PASSWORD_BCRYPT);
+  }
+
+  $sql .= ' WHERE id = :id';
+
+  $db->query($sql, $updateFields);
+
+  // If updating current user's session data
+  if ($id == $_SESSION['user']['user_id']) {
+    $_SESSION['user']['first_name'] = $firstName;
+    $_SESSION['user']['last_name'] = $lastName;
+    $_SESSION['user']['username'] = $username;
+    $_SESSION['user']['is_admin'] = $isAdmin;
+  }
+
+  echo json_encode([
+    'success' => true,
+    'message' => 'User updated successfully'
+  ]);
+} catch (Exception $e) {
+  http_response_code(400);
+  echo json_encode([
+    'success' => false,
+    'message' => $e->getMessage()
+  ]);
+}

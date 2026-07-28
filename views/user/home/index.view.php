@@ -14,7 +14,7 @@ require base_path('views/user/home/styles.php');
         <h4 class="text-secondary mb-3">Welcome to Wash Garage Pro</h4>
         <p class="text-muted">Select a menu item from the sidebar to get started.</p>
 
-        <!-- Placeholder cards for demo -->
+        <!-- Dashboard Cards -->
         <div class="row g-3 mt-2">
           <div class="col-md-6 col-lg-4">
             <a href="/transactions" class="text-decoration-none">
@@ -26,6 +26,19 @@ require base_path('views/user/home/styles.php');
               </div>
             </a>
           </div>
+
+          <?php if (isset($_SESSION['user']['is_admin']) && $_SESSION['user']['is_admin'] === true): ?>
+            <div class="col-md-6 col-lg-4">
+              <a href="/users" class="text-decoration-none">
+                <div class="card border-0 shadow-sm h-100">
+                  <div class="card-body">
+                    <h5 class="card-title text-info"><i class="bi bi-people me-2"></i>Users Management</h5>
+                    <p class="card-text text-muted small">Manage user accounts, roles, and permissions.</p>
+                  </div>
+                </div>
+              </a>
+            </div>
+          <?php endif; ?>
 
           <?php if (isset($_SESSION['user']['is_admin']) && $_SESSION['user']['is_admin'] === true): ?>
             <div class="col-md-6 col-lg-4">
