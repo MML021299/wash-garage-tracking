@@ -9,7 +9,7 @@ $db = App::resolve(Database::class);
 
 try {
   // Verify user is admin (double-check)
-  if (!isset($_SESSION['user']) || !isset($_SESSION['user']['is_admin']) || $_SESSION['user']['is_admin'] !== true) {
+  if (!isset($_SESSION['user']) || $_SESSION['user']['is_admin'] !== 1) {
     http_response_code(403);
     echo json_encode([
       'success' => false,

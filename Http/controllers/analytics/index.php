@@ -4,7 +4,7 @@ use Core\App;
 use Core\Database;
 
 // Redirect non-admins
-if (!isset($_SESSION['user']) || !isset($_SESSION['user']['is_admin']) || $_SESSION['user']['is_admin'] !== true) {
+if (!isset($_SESSION['user']) || $_SESSION['user']['is_admin'] !== 1) {
   header('Location: /transactions');
   exit();
 }
@@ -54,13 +54,13 @@ $unpaidRevenue = $db->query('SELECT COALESCE(SUM(amount), 0) as total FROM trans
 // Fetch monthly revenue trend (last 12 months)
 $monthlyRevenue = $db->query('
     SELECT 
-        TO_CHAR(DATE_TRUNC(\'month\', date), \'YYYY-MM\') as month,
+        DATE_FORMAT(date, "%Y-%m") as month,
         COALESCE(SUM(amount), 0) as total_revenue,
         COUNT(*) as transaction_count
     FROM transactions
-    WHERE date >= CURRENT_DATE - INTERVAL \'12 months\'
-    GROUP BY DATE_TRUNC(\'month\', date)
-    ORDER BY DATE_TRUNC(\'month\', date) DESC
+    WHERE date >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH)
+    GROUP BY DATE_FORMAT(date, "%Y-%m")
+    ORDER BY date DESC
 ')->get();
 
 // Format monthly revenue for the chart

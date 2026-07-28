@@ -33,22 +33,19 @@ if ($currentPage < 1) {
 }
 
 // Fetch transactions with pagination
-$transactions = $db->query('
+$transactions = $db->query("
     SELECT DISTINCT 
         t.*,
         c.name as car_model_name,
-        STRING_AGG(s.name, \', \' ORDER BY s.name) as service_names
+        GROUP_CONCAT(s.name ORDER BY s.name SEPARATOR ', ') as service_names
     FROM transactions t
     JOIN car_models c ON t.car_model_id = c.id
     LEFT JOIN transaction_services ts ON t.id = ts.transaction_id
     LEFT JOIN services s ON ts.service_id = s.id
     GROUP BY t.id, c.name
     ORDER BY t.date DESC, t.time_in DESC
-    LIMIT :limit OFFSET :offset
-', [
-  'limit' => $perPage,
-  'offset' => $offset
-])->get();
+    LIMIT {$perPage} OFFSET {$offset}
+")->get();
 
 // Process transactions to format data
 $processedTransactions = array_map(function ($transaction) {

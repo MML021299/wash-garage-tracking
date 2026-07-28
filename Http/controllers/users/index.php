@@ -4,12 +4,9 @@ use Core\App;
 use Core\Database;
 
 // Check if user is admin
-if (!isset($_SESSION['user']) || !isset($_SESSION['user']['is_admin']) || $_SESSION['user']['is_admin'] !== true) {
-  http_response_code(403);
-  echo json_encode([
-    'success' => false,
-    'message' => 'Unauthorized. Only administrators can access this page.'
-  ]);
+if (!isset($_SESSION['user']) || $_SESSION['user']['is_admin'] !== 1) {
+  // If not admin, redirect to transactions page
+  header('Location: /transactions');
   exit;
 }
 
@@ -37,15 +34,12 @@ if ($currentPage < 1) {
 }
 
 // Fetch users with pagination - explicitly select id
-$users = $db->query('
+$users = $db->query("
     SELECT id, first_name, last_name, username, is_admin, is_active, created_at
     FROM users
     ORDER BY created_at DESC
-    LIMIT :limit OFFSET :offset
-', [
-  'limit' => $perPage,
-  'offset' => $offset
-])->get();
+    LIMIT {$perPage} OFFSET {$offset}
+")->get();
 
 // If this is an AJAX request, return JSON
 if ($isAjax) {

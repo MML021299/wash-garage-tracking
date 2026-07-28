@@ -6,7 +6,7 @@ use Core\Database;
 header('Content-Type: application/json');
 
 // Check if user is admin
-if (!isset($_SESSION['user']) || !isset($_SESSION['user']['is_admin']) || $_SESSION['user']['is_admin'] !== true) {
+if (!isset($_SESSION['user']) || $_SESSION['user']['is_admin'] !== 1) {
   http_response_code(403);
   echo json_encode([
     'success' => false,
@@ -31,8 +31,8 @@ try {
 
   // Prevent admin from changing their own admin status or deactivating themselves
   if ($id == $_SESSION['user']['user_id']) {
-    $isAdmin = isset($_POST['is_admin']) && $_POST['is_admin'] == '1' ? 'true' : 'false';
-    $isActive = isset($_POST['is_active']) && $_POST['is_active'] == '1' ? 'true' : 'false';
+    $isAdmin = isset($_POST['is_admin']) && $_POST['is_admin'] == '1' ? 1 : 0;
+    $isActive = isset($_POST['is_active']) && $_POST['is_active'] == '1' ? 1 : 0;
 
     if (!$isAdmin) {
       throw new Exception('You cannot remove your own admin privileges');
@@ -46,8 +46,8 @@ try {
   $lastName = trim($_POST['last_name'] ?? '');
   $username = trim($_POST['username'] ?? '');
   $password = $_POST['password'] ?? '';
-  $isAdmin = isset($_POST['is_admin']) && $_POST['is_admin'] == '1' ? 'true' : 'false';
-  $isActive = isset($_POST['is_active']) && $_POST['is_active'] == '1' ? 'true' : 'false';
+  $isAdmin = isset($_POST['is_admin']) && $_POST['is_admin'] == '1' ? 1 : 0;
+  $isActive = isset($_POST['is_active']) && $_POST['is_active'] == '1' ? 1 : 0;
 
   $errors = [];
 
@@ -116,6 +116,7 @@ try {
     $_SESSION['user']['last_name'] = $lastName;
     $_SESSION['user']['username'] = $username;
     $_SESSION['user']['is_admin'] = $isAdmin;
+    $_SESSION['user']['is_active'] = $isActive;
   }
 
   echo json_encode([

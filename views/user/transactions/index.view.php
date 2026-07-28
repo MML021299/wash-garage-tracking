@@ -97,7 +97,7 @@ require base_path('views/user/transactions/styles.php');
                         <button class="btn btn-outline-primary edit-transaction" data-id="<?= $transaction['id'] ?>" title="Edit">
                           <i class="bi bi-pencil"></i>
                         </button>
-                        <?php if (isset($_SESSION['user']['is_admin']) && $_SESSION['user']['is_admin'] === true): ?>
+                        <?php if (isset($_SESSION['user']['is_admin']) && $_SESSION['user']['is_admin']): ?>
                           <button class="btn btn-outline-danger delete-transaction" data-id="<?= $transaction['id'] ?>" title="Delete">
                             <i class="bi bi-trash"></i>
                           </button>

@@ -6,7 +6,7 @@ use Core\Database;
 header('Content-Type: application/json');
 
 // Redirect non-admins
-if (!isset($_SESSION['user']) || !isset($_SESSION['user']['is_admin']) || $_SESSION['user']['is_admin'] !== true) {
+if (!isset($_SESSION['user']) || $_SESSION['user']['is_admin'] !== 1) {
   http_response_code(403);
   echo json_encode([
     'success' => false,
@@ -30,12 +30,12 @@ try {
       // Get data for the selected date, grouped by hour
       $sql = '
                 SELECT 
-                    EXTRACT(HOUR FROM time_in) as hour,
+                    HOUR(time_in) as hour,
                     COALESCE(SUM(amount), 0) as total_revenue,
                     COUNT(*) as transaction_count
                 FROM transactions
                 WHERE date = :date
-                GROUP BY EXTRACT(HOUR FROM time_in)
+                GROUP BY HOUR(time_in)
                 ORDER BY hour
             ';
       $results = $db->query($sql, ['date' => $date])->get();
@@ -65,7 +65,7 @@ try {
                     COALESCE(SUM(amount), 0) as total_revenue,
                     COUNT(*) as transaction_count
                 FROM transactions
-                WHERE date >= CURRENT_DATE - INTERVAL \'6 days\'
+                WHERE date >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
                 GROUP BY date
                 ORDER BY date
             ';
@@ -95,13 +95,13 @@ try {
       // Get data for the current month
       $sql = '
                 SELECT 
-                    EXTRACT(DAY FROM date) as day,
+                    DAY(date) as day,
                     COALESCE(SUM(amount), 0) as total_revenue,
                     COUNT(*) as transaction_count
                 FROM transactions
-                WHERE EXTRACT(MONTH FROM date) = EXTRACT(MONTH FROM CURRENT_DATE)
-                    AND EXTRACT(YEAR FROM date) = EXTRACT(YEAR FROM CURRENT_DATE)
-                GROUP BY EXTRACT(DAY FROM date)
+                WHERE MONTH(date) = MONTH(CURDATE())
+                    AND YEAR(date) = YEAR(CURDATE())
+                GROUP BY DAY(date)
                 ORDER BY day
             ';
       $results = $db->query($sql)->get();

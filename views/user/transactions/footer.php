@@ -3,7 +3,7 @@
 <script>
   document.addEventListener('DOMContentLoaded', function() {
     // Check if user is admin
-    const isAdmin = <?= isset($_SESSION['user']['is_admin']) && $_SESSION['user']['is_admin'] === true ? 'true' : 'false' ?>;
+    const isAdmin = <?= isset($_SESSION['user']['is_admin']) && $_SESSION['user']['is_admin'] ? 'true' : 'false' ?>;
 
     // Initialize sidebar state - ensure it's closed on mobile
     if (window.innerWidth < 768 && typeof window.toggleSidebar === 'function') {
@@ -2131,10 +2131,22 @@
           if (Array.isArray(servicesValue)) {
             servicesValue = servicesValue.join(', ');
           }
+
+          // Get amount as a number - ensure it's a proper numeric value
+          let amountValue = item['Amount'];
+          // If amount is a string with currency symbol, clean it
+          if (typeof amountValue === 'string') {
+            amountValue = parseFloat(amountValue.replace(/[₱,]/g, '').trim()) || 0;
+          }
+          // If it's already a number, use it directly
+          if (typeof amountValue !== 'number') {
+            amountValue = parseFloat(amountValue) || 0;
+          }
+
           excelData.push([
             item['Service Code'] || '-',
             servicesValue,
-            parseFloat(item['Amount'] || 0),
+            amountValue,
             item['Bay'] || '',
             item['Car Model'] || '',
             item['Date In'] || '',
@@ -2164,6 +2176,25 @@
           { wch: 18 }, // Status
           { wch: 12 }  // Paid
         ];
+
+        // Add number formatting to the Amount column (column C, index 2)
+        const range = XLSX.utils.decode_range(ws['!ref']);
+        for (let row = range.s.r + 1; row <= range.e.r; row++) {
+          const cellAddress = XLSX.utils.encode_cell({
+            r: row,
+            c: 2
+          });
+          if (ws[cellAddress]) {
+            // Ensure the cell value is a number
+            if (typeof ws[cellAddress].v === 'string') {
+              ws[cellAddress].v = parseFloat(ws[cellAddress].v.replace(/[₱,]/g, '')) || 0;
+            }
+            // Set number format for the cell
+            ws[cellAddress].t = 'n'; // Set type to number
+            ws[cellAddress].z = '#,##0.00'; // Number format with 2 decimal places
+          }
+        }
+
         // Add to workbook
         XLSX.utils.book_append_sheet(wb, ws, 'Transactions');
 
@@ -2187,10 +2218,20 @@
         if (Array.isArray(servicesValue)) {
           servicesValue = servicesValue.join(', ');
         }
+
+        // Get amount as a clean number
+        let amountValue = item['Amount'];
+        if (typeof amountValue === 'string') {
+          amountValue = parseFloat(amountValue.replace(/[₱,]/g, '').trim()) || 0;
+        }
+        if (typeof amountValue !== 'number') {
+          amountValue = parseFloat(amountValue) || 0;
+        }
+
         const row = [
           `"${item['Service Code'] || '-'}"`,
           `"${servicesValue}"`,
-          item['Amount'] || 0,
+          amountValue.toFixed(2),
           `"${item['Bay'] || ''}"`,
           `"${item['Car Model'] || ''}"`,
           `"${item['Date In'] || ''}"`,

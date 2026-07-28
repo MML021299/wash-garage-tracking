@@ -22,7 +22,7 @@ try {
         SELECT DISTINCT 
             t.*,
             c.name as car_model_name,
-            STRING_AGG(s.name, \', \' ORDER BY s.name) as service_names
+            GROUP_CONCAT(s.name ORDER BY s.name SEPARATOR ", ") as service_names
         FROM transactions t
         JOIN car_models c ON t.car_model_id = c.id
         LEFT JOIN transaction_services ts ON t.id = ts.transaction_id
@@ -50,7 +50,7 @@ try {
 
   // Service code filter - exact match or partial
   if (!empty($_GET['service_code'])) {
-    $sql .= ' AND t.service_code ILIKE :service_code';
+    $sql .= ' AND t.service_code LIKE :service_code';
     $params['service_code'] = '%' . $_GET['service_code'] . '%';
   }
 
@@ -105,7 +105,7 @@ try {
     $countSql .= ' AND t.paid = :paid';
   }
   if (!empty($_GET['service_code'])) {
-    $countSql .= ' AND t.service_code ILIKE :service_code';
+    $countSql .= ' AND t.service_code LIKE :service_code';
   }
   if (isset($_GET['amount_min']) && $_GET['amount_min'] !== '' && is_numeric($_GET['amount_min'])) {
     $countSql .= ' AND t.amount >= :amount_min';
@@ -177,9 +177,7 @@ try {
   // Add GROUP BY and ORDER BY to main query
   $sql .= ' GROUP BY t.id, c.name';
   $sql .= ' ORDER BY t.date DESC, t.time_in DESC';
-  $sql .= ' LIMIT :limit OFFSET :offset';
-  $params['limit'] = $perPage;
-  $params['offset'] = $offset;
+  $sql .= " LIMIT {$perPage} OFFSET {$offset}";
 
   // Execute query
   $transactions = $db->query($sql, $params)->get();

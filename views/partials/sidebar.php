@@ -318,7 +318,7 @@
       Transactions
     </a>
 
-    <?php if (isset($_SESSION['user']['is_admin']) && $_SESSION['user']['is_admin'] === true): ?>
+    <?php if (isset($_SESSION['user']['is_admin']) && $_SESSION['user']['is_admin']): ?>
       <a href="/analytics" class="nav-item <?php echo ($currentPage ?? '') === 'analytics' ? 'active' : ''; ?>" data-page="analytics">
         <i class="bi bi-graph-up-arrow"></i>
         Analytics
@@ -342,7 +342,7 @@
       <div>
         <div class="user-name" id="sidebarUserName">
           <?php echo $_SESSION['user']['username'] ?? 'User'; ?>
-          <?php if (isset($_SESSION['user']['is_admin']) && $_SESSION['user']['is_admin'] === true): ?>
+          <?php if (isset($_SESSION['user']['is_admin']) && $_SESSION['user']['is_admin']): ?>
             <span class="badge bg-primary ms-1" style="font-size: 0.6rem; padding: 2px 6px;">Admin</span>
           <?php endif; ?>
         </div>

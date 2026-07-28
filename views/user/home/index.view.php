@@ -27,7 +27,7 @@ require base_path('views/user/home/styles.php');
             </a>
           </div>
 
-          <?php if (isset($_SESSION['user']['is_admin']) && $_SESSION['user']['is_admin'] === true): ?>
+          <?php if (isset($_SESSION['user']['is_admin']) && $_SESSION['user']['is_admin']): ?>
             <div class="col-md-6 col-lg-4">
               <a href="/users" class="text-decoration-none">
                 <div class="card border-0 shadow-sm h-100">
@@ -40,7 +40,7 @@ require base_path('views/user/home/styles.php');
             </div>
           <?php endif; ?>
 
-          <?php if (isset($_SESSION['user']['is_admin']) && $_SESSION['user']['is_admin'] === true): ?>
+          <?php if (isset($_SESSION['user']['is_admin']) && $_SESSION['user']['is_admin']): ?>
             <div class="col-md-6 col-lg-4">
               <a href="/analytics" class="text-decoration-none">
                 <div class="card border-0 shadow-sm h-100">

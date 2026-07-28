@@ -8,12 +8,15 @@ header('Content-Type: application/json');
 $db = App::resolve(Database::class);
 
 try {
+  // Check if this is a count_only request
+  $countOnly = isset($_GET['count_only']) && $_GET['count_only'] === 'true';
+
   // Build the base query to get ALL transactions
   $sql = '
         SELECT DISTINCT 
             t.*,
             c.name as car_model_name,
-            STRING_AGG(s.name, \', \' ORDER BY s.name) as service_names
+            GROUP_CONCAT(s.name ORDER BY s.name SEPARATOR ", ") as service_names
         FROM transactions t
         JOIN car_models c ON t.car_model_id = c.id
         LEFT JOIN transaction_services ts ON t.id = ts.transaction_id
@@ -40,7 +43,7 @@ try {
   }
 
   if (!empty($_GET['service_code'])) {
-    $sql .= ' AND t.service_code ILIKE :service_code';
+    $sql .= ' AND t.service_code LIKE :service_code';
     $params['service_code'] = '%' . $_GET['service_code'] . '%';
   }
 
@@ -81,13 +84,26 @@ try {
   // Execute query - NO LIMIT/OFFSET for export
   $transactions = $db->query($sql, $params)->get();
 
+  // If count_only flag is set, just return the count
+  if ($countOnly) {
+    echo json_encode([
+      'success' => true,
+      'count' => count($transactions)
+    ]);
+    exit;
+  }
+
   // Format transactions for response
   $formattedTransactions = array_map(function ($transaction) {
     $services = $transaction['service_names'] ? explode(', ', $transaction['service_names']) : [];
+
+    // Get the raw amount as a float (not formatted with commas)
+    $rawAmount = floatval($transaction['amount']);
+
     return [
       'Service Code' => $transaction['service_code'] ?? '-',
       'Services' => $services,
-      'Amount' => number_format($transaction['amount'], 2),
+      'Amount' => $rawAmount,
       'Bay' => $transaction['bay'],
       'Car Model' => $transaction['car_model_name'],
       'Date In' => date('M d, Y', strtotime($transaction['date'])),
@@ -98,15 +114,6 @@ try {
       'Paid' => $transaction['paid'] ?? 'No'
     ];
   }, $transactions);
-
-  // If count_only flag is set, just return the count
-  if (isset($_GET['count_only']) && $_GET['count_only'] === 'true') {
-    echo json_encode([
-      'success' => true,
-      'count' => count($formattedTransactions)
-    ]);
-    exit;
-  }
 
   echo json_encode([
     'success' => true,
