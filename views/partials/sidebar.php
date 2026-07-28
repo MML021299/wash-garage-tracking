@@ -19,21 +19,22 @@
   .sidebar-wrapper {
     position: fixed;
     top: 0;
-    left: -280px;
+    left: 0;
     width: 280px;
     height: 100%;
     background: linear-gradient(180deg, #f0f7fe 0%, #e3eef9 100%);
     z-index: 1046;
-    transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     box-shadow: 4px 0 20px rgba(0, 50, 80, 0.12);
     border-right: 1px solid rgba(90, 169, 230, 0.15);
     overflow-y: auto;
     display: flex;
     flex-direction: column;
+    transform: translateX(-100%);
   }
 
   .sidebar-wrapper.open {
-    left: 0;
+    transform: translateX(0);
   }
 
   /* Sidebar header with logo */
@@ -222,11 +223,11 @@
   @media (max-width: 767px) {
     .sidebar-wrapper {
       width: 280px;
-      left: -300px;
+      transform: translateX(-100%);
     }
 
     .sidebar-wrapper.open {
-      left: 0;
+      transform: translateX(0);
     }
 
     .sidebar-header {
@@ -236,9 +237,7 @@
 
   @media (min-width: 768px) {
     .sidebar-wrapper {
-      left: 0;
       transform: translateX(-100%);
-      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
     .sidebar-wrapper.open {
@@ -247,20 +246,6 @@
 
     .sidebar-overlay {
       display: none !important;
-    }
-
-    /* Push content when sidebar is open on desktop */
-    body.sidebar-open {
-      padding-left: 280px;
-      transition: padding-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    .sidebar-wrapper {
-      transform: translateX(-280px);
-    }
-
-    .sidebar-wrapper.open {
-      transform: translateX(0);
     }
   }
 
@@ -433,5 +418,13 @@
         window.toggleSidebar(false);
       }
     });
+
+    // Initialize sidebar state - closed by default on mobile
+    if (window.innerWidth < 768) {
+      window.toggleSidebar(false);
+    } else {
+      // On desktop, sidebar starts closed
+      window.toggleSidebar(false);
+    }
   })();
 </script>
