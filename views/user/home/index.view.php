@@ -29,6 +29,19 @@ require base_path('views/user/home/styles.php');
 
           <?php if (isset($_SESSION['user']['is_admin']) && $_SESSION['user']['is_admin']): ?>
             <div class="col-md-6 col-lg-4">
+              <a href="/analytics" class="text-decoration-none">
+                <div class="card border-0 shadow-sm h-100">
+                  <div class="card-body">
+                    <h5 class="card-title text-success"><i class="bi bi-graph-up-arrow me-2"></i>Analytics</h5>
+                    <p class="card-text text-muted small">Track your business performance and insights.</p>
+                  </div>
+                </div>
+              </a>
+            </div>
+          <?php endif; ?>
+
+          <?php if (isset($_SESSION['user']['is_admin']) && $_SESSION['user']['is_admin']): ?>
+            <div class="col-md-6 col-lg-4">
               <a href="/users" class="text-decoration-none">
                 <div class="card border-0 shadow-sm h-100">
                   <div class="card-body">
@@ -42,11 +55,11 @@ require base_path('views/user/home/styles.php');
 
           <?php if (isset($_SESSION['user']['is_admin']) && $_SESSION['user']['is_admin']): ?>
             <div class="col-md-6 col-lg-4">
-              <a href="/analytics" class="text-decoration-none">
+              <a href="/payroll" class="text-decoration-none">
                 <div class="card border-0 shadow-sm h-100">
                   <div class="card-body">
-                    <h5 class="card-title text-success"><i class="bi bi-graph-up-arrow me-2"></i>Analytics</h5>
-                    <p class="card-text text-muted small">Track your business performance and insights.</p>
+                    <h5 class="card-title text-warning"><i class="bi bi-wallet2 me-2"></i>Payroll</h5>
+                    <p class="card-text text-muted small">Manage employee payroll and attendance.</p>
                   </div>
                 </div>
               </a>
