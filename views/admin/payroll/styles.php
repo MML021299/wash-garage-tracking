@@ -809,4 +809,545 @@
     height: 1rem;
     border-width: 0.15em;
   }
+
+  /* ========== PAYROLL TABLE STYLES ========== */
+
+  .payroll-table {
+    font-size: 0.85rem;
+  }
+
+  .payroll-table thead th {
+    background: #f8f9fa;
+    color: #495057;
+    font-weight: 600;
+    border-bottom: 2px solid #dee2e6;
+    padding: 0.6rem 0.4rem;
+    white-space: nowrap;
+    text-align: center;
+    font-size: 0.75rem;
+  }
+
+  .payroll-table tbody td {
+    padding: 0.5rem 0.3rem;
+    vertical-align: middle;
+    text-align: center;
+    font-size: 0.85rem;
+  }
+
+  .payroll-table tbody tr:hover {
+    background: #f8f9fa;
+  }
+
+  .payroll-table .employee-name {
+    font-weight: 600;
+    color: #1a1a2e;
+    text-align: left !important;
+    padding-left: 0.75rem !important;
+  }
+
+  .payroll-table .present-count {
+    color: #22c55e;
+    font-weight: 600;
+  }
+
+  .payroll-table .half-day-count {
+    color: #f59e0b;
+    font-weight: 600;
+  }
+
+  .payroll-table .absent-count {
+    color: #ef4444;
+    font-weight: 600;
+  }
+
+  .payroll-table .week-amount {
+    font-weight: 500;
+    color: #1a1a2e;
+  }
+
+  .payroll-table .week-amount.has-amount {
+    color: #0d6efd;
+  }
+
+  .payroll-table .total-amount {
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+
+  .payroll-table .total-amount .text-primary {
+    color: #0d6efd !important;
+  }
+
+  .payroll-table tfoot td {
+    font-weight: 600;
+    padding: 0.6rem 0.3rem;
+    background: #f8f9fa;
+    border-top: 2px solid #dee2e6;
+  }
+
+  .payroll-table tfoot .week-total {
+    color: #0d6efd;
+    font-weight: 700;
+  }
+
+  .payroll-table tfoot .grand-total {
+    font-size: 1rem;
+  }
+
+  .payroll-table tfoot .grand-total .text-success {
+    color: #198754 !important;
+  }
+
+  /* Week column header styling */
+  .payroll-table .week-column {
+    background: #f8faff;
+    font-size: 0.7rem;
+    min-width: 90px;
+  }
+
+  .payroll-table .total-column {
+    background: #e8f0fe;
+    min-width: 100px;
+  }
+
+  /* ========== DAILY SALES REFERENCE ========== */
+
+  .daily-sales-reference {
+    border-top: 1px solid #e5e7eb;
+    padding-top: 0.75rem;
+  }
+
+  .daily-sales-reference .btn-link {
+    color: #4f8cff;
+    font-size: 0.85rem;
+  }
+
+  .daily-sales-reference .btn-link:hover {
+    color: #3b6fd4;
+  }
+
+  .daily-sales-reference .btn-link .bi-chevron-right {
+    transition: transform 0.3s ease;
+  }
+
+  .daily-sales-reference .btn-link[aria-expanded="true"] .bi-chevron-right {
+    transform: rotate(90deg);
+  }
+
+  .daily-sales-table {
+    font-size: 0.75rem;
+  }
+
+  .daily-sales-table thead th {
+    background: #f8f9fa;
+    font-weight: 600;
+    font-size: 0.65rem;
+    padding: 0.3rem 0.2rem;
+    text-align: center;
+    border-bottom: 2px solid #dee2e6;
+  }
+
+  .daily-sales-table tbody td {
+    padding: 0.25rem 0.2rem;
+    vertical-align: middle;
+    font-size: 0.7rem;
+  }
+
+  .daily-sales-table .weekend-row {
+    background: #fafafa;
+  }
+
+  .daily-sales-table .weekend-row td {
+    color: #6b7280;
+  }
+
+  /* ========== RESPONSIVE PAYROLL TABLE ========== */
+
+  @media (max-width: 992px) {
+    .payroll-table {
+      font-size: 0.75rem;
+    }
+
+    .payroll-table thead th,
+    .payroll-table tbody td {
+      padding: 0.3rem 0.2rem;
+    }
+
+    .payroll-table .week-column {
+      min-width: 70px;
+      font-size: 0.6rem;
+    }
+
+    .payroll-table .total-column {
+      min-width: 80px;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .payroll-table {
+      font-size: 0.7rem;
+    }
+
+    .payroll-table thead th,
+    .payroll-table tbody td {
+      padding: 0.2rem 0.15rem;
+    }
+
+    .payroll-table .employee-name {
+      font-size: 0.75rem;
+    }
+
+    .payroll-table .week-column {
+      min-width: 55px;
+      font-size: 0.5rem;
+    }
+
+    .payroll-table .total-column {
+      min-width: 65px;
+    }
+
+    .daily-sales-table {
+      font-size: 0.6rem;
+    }
+
+    .daily-sales-table thead th,
+    .daily-sales-table tbody td {
+      padding: 0.15rem 0.1rem;
+      font-size: 0.55rem;
+    }
+  }
+
+  @media (max-width: 576px) {
+    .payroll-table {
+      font-size: 0.6rem;
+    }
+
+    .payroll-table thead th,
+    .payroll-table tbody td {
+      padding: 0.15rem 0.1rem;
+    }
+
+    .payroll-table .week-column {
+      min-width: 40px;
+      font-size: 0.45rem;
+    }
+
+    .payroll-table .total-column {
+      min-width: 50px;
+    }
+
+    .payroll-table .employee-name {
+      font-size: 0.65rem;
+    }
+
+    .daily-sales-table {
+      font-size: 0.5rem;
+    }
+
+    .daily-sales-table thead th,
+    .daily-sales-table tbody td {
+      padding: 0.1rem 0.05rem;
+      font-size: 0.45rem;
+    }
+  }
+
+  /* Payroll summary card spacing */
+  .card-body .payroll-container {
+    margin-top: 0;
+  }
+
+  /* Total payroll badge */
+  #payrollMonthDisplay {
+    font-size: 0.8rem;
+    padding: 0.3rem 0.8rem;
+  }
+
+  /* Smooth transitions for payroll updates */
+  .payroll-table tbody tr {
+    transition: background-color 0.2s ease;
+  }
+
+  .payroll-table .week-amount {
+    transition: color 0.3s ease;
+  }
+
+  /* Payroll loading state */
+  .payroll-table.loading {
+    opacity: 0.6;
+    transition: opacity 0.3s ease;
+  }
+
+  /* ========== WEEKLY PAYROLL STYLES ========== */
+
+  /* Week filter styling */
+  #weekFilter {
+    min-width: 200px;
+    font-size: 0.8rem;
+    padding: 0.3rem 2rem 0.3rem 0.75rem;
+    border-radius: 6px;
+    border-color: #d1d5db;
+    background-color: #fff;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  #weekFilter:hover {
+    border-color: #4f8cff;
+  }
+
+  #weekFilter:focus {
+    border-color: #4f8cff;
+    box-shadow: 0 0 0 3px rgba(79, 140, 255, 0.15);
+  }
+
+  /* Payroll table - updated for weekly view */
+  .payroll-table {
+    font-size: 0.85rem;
+  }
+
+  .payroll-table thead th {
+    background: #f8f9fa;
+    color: #495057;
+    font-weight: 600;
+    border-bottom: 2px solid #dee2e6;
+    padding: 0.6rem 0.4rem;
+    white-space: nowrap;
+    text-align: center;
+    font-size: 0.75rem;
+  }
+
+  .payroll-table tbody td {
+    padding: 0.5rem 0.3rem;
+    vertical-align: middle;
+    text-align: center;
+    font-size: 0.85rem;
+  }
+
+  .payroll-table tbody tr:hover {
+    background: #f8f9fa;
+  }
+
+  .payroll-table .employee-name {
+    font-weight: 600;
+    color: #1a1a2e;
+    text-align: left !important;
+    padding-left: 0.75rem !important;
+  }
+
+  .payroll-table .present-count {
+    color: #22c55e;
+    font-weight: 600;
+  }
+
+  .payroll-table .half-day-count {
+    color: #f59e0b;
+    font-weight: 600;
+  }
+
+  .payroll-table .absent-count {
+    color: #ef4444;
+    font-weight: 600;
+  }
+
+  .payroll-table .total-amount {
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+
+  .payroll-table .total-amount .text-primary {
+    color: #0d6efd !important;
+  }
+
+  .payroll-table .week-column {
+    background: #f8faff;
+    font-size: 0.7rem;
+    min-width: 120px;
+  }
+
+  .payroll-table .total-column {
+    background: #e8f0fe;
+    min-width: 120px;
+  }
+
+  .payroll-table tfoot td {
+    font-weight: 600;
+    padding: 0.6rem 0.3rem;
+    background: #f8f9fa;
+    border-top: 2px solid #dee2e6;
+  }
+
+  .payroll-table tfoot .grand-total {
+    font-size: 1rem;
+  }
+
+  .payroll-table tfoot .grand-total .text-success {
+    color: #198754 !important;
+  }
+
+  /* Weekly breakdown table */
+  .weekly-breakdown-table {
+    font-size: 0.75rem;
+  }
+
+  .weekly-breakdown-table thead th {
+    background: #f8f9fa;
+    font-weight: 600;
+    font-size: 0.65rem;
+    padding: 0.3rem 0.2rem;
+    text-align: center;
+    border-bottom: 2px solid #dee2e6;
+  }
+
+  .weekly-breakdown-table tbody td {
+    padding: 0.25rem 0.2rem;
+    vertical-align: middle;
+    font-size: 0.7rem;
+  }
+
+  .weekly-breakdown-table .employee-name {
+    font-weight: 600;
+    color: #1a1a2e;
+    text-align: left !important;
+    padding-left: 0.5rem !important;
+  }
+
+  .weekly-breakdown-table .total-amount {
+    font-weight: 700;
+  }
+
+  .weekly-breakdown-table .grand-total {
+    font-size: 0.85rem;
+  }
+
+  .weekly-breakdown-table .grand-total .text-success {
+    color: #198754 !important;
+  }
+
+  .weekly-breakdown-table tfoot td {
+    font-weight: 600;
+    padding: 0.4rem 0.2rem;
+    background: #f8f9fa;
+    border-top: 2px solid #dee2e6;
+  }
+
+  /* Daily sales table - updated */
+  .daily-sales-table .no-attendance-row {
+    opacity: 0.5;
+  }
+
+  /* Responsive */
+  @media (max-width: 992px) {
+    .payroll-table {
+      font-size: 0.75rem;
+    }
+
+    .payroll-table thead th,
+    .payroll-table tbody td {
+      padding: 0.3rem 0.2rem;
+    }
+
+    .payroll-table .week-column {
+      min-width: 90px;
+      font-size: 0.6rem;
+    }
+
+    .payroll-table .total-column {
+      min-width: 90px;
+    }
+
+    #weekFilter {
+      min-width: 160px;
+      font-size: 0.75rem;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .payroll-table {
+      font-size: 0.7rem;
+    }
+
+    .payroll-table thead th,
+    .payroll-table tbody td {
+      padding: 0.2rem 0.15rem;
+    }
+
+    .payroll-table .employee-name {
+      font-size: 0.75rem;
+    }
+
+    .payroll-table .week-column {
+      min-width: 70px;
+      font-size: 0.5rem;
+    }
+
+    .payroll-table .total-column {
+      min-width: 70px;
+    }
+
+    .weekly-breakdown-table {
+      font-size: 0.6rem;
+    }
+
+    .weekly-breakdown-table thead th,
+    .weekly-breakdown-table tbody td {
+      padding: 0.15rem 0.1rem;
+      font-size: 0.55rem;
+    }
+
+    #weekFilter {
+      min-width: 130px;
+      font-size: 0.7rem;
+    }
+  }
+
+  @media (max-width: 576px) {
+    .payroll-table {
+      font-size: 0.6rem;
+    }
+
+    .payroll-table thead th,
+    .payroll-table tbody td {
+      padding: 0.15rem 0.1rem;
+    }
+
+    .payroll-table .week-column {
+      min-width: 50px;
+      font-size: 0.45rem;
+    }
+
+    .payroll-table .total-column {
+      min-width: 55px;
+    }
+
+    .payroll-table .employee-name {
+      font-size: 0.65rem;
+    }
+
+    .weekly-breakdown-table {
+      font-size: 0.5rem;
+    }
+
+    .weekly-breakdown-table thead th,
+    .weekly-breakdown-table tbody td {
+      padding: 0.1rem 0.05rem;
+      font-size: 0.45rem;
+    }
+
+    #weekFilter {
+      min-width: 100px;
+      font-size: 0.65rem;
+      padding: 0.2rem 1.5rem 0.2rem 0.5rem;
+    }
+  }
+
+  /* Collapsible toggle icons */
+  #weeklyBreakdownToggleIcon,
+  #dailySalesToggleIcon {
+    transition: transform 0.3s ease;
+  }
+
+  [aria-expanded="true"] #weeklyBreakdownToggleIcon,
+  [aria-expanded="true"] #dailySalesToggleIcon {
+    transform: rotate(90deg);
+  }
 </style>
