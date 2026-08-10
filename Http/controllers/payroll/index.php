@@ -29,6 +29,10 @@ if (!$selectedEmployeeId && !empty($employees)) {
 $month = isset($_GET['month']) ? (int)$_GET['month'] : (int)date('m');
 $year = isset($_GET['year']) ? (int)$_GET['year'] : (int)date('Y');
 
+// Get date range for payroll (from request or default to current month)
+$dateFrom = isset($_GET['date_from']) ? $_GET['date_from'] : date('Y-m-d', strtotime('first day of this month'));
+$dateTo = isset($_GET['date_to']) ? $_GET['date_to'] : date('Y-m-d');
+
 // Get attendance for selected employee
 $attendance = [];
 if ($selectedEmployeeId) {
@@ -64,24 +68,23 @@ $salesData = $db->query('
   AND date BETWEEN :start_date AND :end_date
   GROUP BY date
 ', [
-  'start_date' => date('Y-m-d', strtotime("$year-$month-01")),
-  'end_date' => date('Y-m-t', strtotime("$year-$month-01"))
+  'start_date' => $dateFrom,
+  'end_date' => $dateTo
 ])->get();
 
 foreach ($salesData as $row) {
   $dailySales[$row['date']] = floatval($row['total_sales']);
 }
 
-// Get all attendance records for the month for all employees
+// Get all attendance records for the date range for all employees
 $allAttendance = [];
 $attendanceRecords = $db->query('
   SELECT employee_id, date, status 
   FROM attendance 
-  WHERE MONTH(date) = :month 
-  AND YEAR(date) = :year
+  WHERE date BETWEEN :start_date AND :end_date
 ', [
-  'month' => $month,
-  'year' => $year
+  'start_date' => $dateFrom,
+  'end_date' => $dateTo
 ])->get();
 
 foreach ($attendanceRecords as $record) {
@@ -102,27 +105,37 @@ foreach ($employees as $employee) {
     }
   }
 
-  // Get all dates in the month
-  $daysInMonth = date('t', strtotime("$year-$month-01"));
+  // Get all dates in the range
+  $startDate = new DateTime($dateFrom);
+  $endDate = new DateTime($dateTo);
+  $interval = new DateInterval('P1D');
+  $dateRange = new DatePeriod($startDate, $interval, $endDate->modify('+1 day'));
+
   $weeklyPayroll = [];
-  $totalMonthlyPayroll = 0;
+  $totalPayroll = 0;
   $presentDays = 0;
   $absentDays = 0;
   $halfDays = 0;
 
   // Group by week (Sunday to Saturday)
-  for ($day = 1; $day <= $daysInMonth; $day++) {
-    $dateStr = date('Y-m-d', strtotime("$year-$month-$day"));
-    $dayOfWeek = date('w', strtotime($dateStr)); // 0 = Sunday
+  foreach ($dateRange as $date) {
+    $dateStr = $date->format('Y-m-d');
+    $dayOfWeek = (int)$date->format('w'); // 0 = Sunday
 
-    $weekNumber = (int)date('W', strtotime($dateStr));
-    $weekKey = $weekNumber;
+    $weekNumber = (int)$date->format('W');
+    $weekKey = $weekNumber . '-' . $date->format('Y');
 
     if (!isset($weeklyPayroll[$weekKey])) {
+      // Calculate week start and end
+      $weekStart = clone $date;
+      $weekStart->modify('-' . $dayOfWeek . ' days');
+      $weekEnd = clone $date;
+      $weekEnd->modify('+' . (6 - $dayOfWeek) . ' days');
+
       $weeklyPayroll[$weekKey] = [
         'week_number' => $weekNumber,
-        'week_start' => date('Y-m-d', strtotime("$year-$month-$day -" . $dayOfWeek . " days")),
-        'week_end' => date('Y-m-d', strtotime("$year-$month-$day +" . (6 - $dayOfWeek) . " days")),
+        'week_start' => $weekStart->format('Y-m-d'),
+        'week_end' => $weekEnd->format('Y-m-d'),
         'total_share' => 0,
         'days' => [],
         'days_in_week' => 0
@@ -166,8 +179,13 @@ foreach ($employees as $employee) {
 // Now calculate the actual shares for each day
 $dailyShares = [];
 
-for ($day = 1; $day <= $daysInMonth; $day++) {
-  $dateStr = date('Y-m-d', strtotime("$year-$month-$day"));
+$startDate = new DateTime($dateFrom);
+$endDate = new DateTime($dateTo);
+$interval = new DateInterval('P1D');
+$dateRange = new DatePeriod($startDate, $interval, $endDate->modify('+1 day'));
+
+foreach ($dateRange as $date) {
+  $dateStr = $date->format('Y-m-d');
   $sales = $dailySales[$dateStr] ?? 0;
 
   if ($sales <= 0) continue;
@@ -251,13 +269,18 @@ for ($day = 1; $day <= $daysInMonth; $day++) {
 }
 
 // Now assign the calculated shares to each employee's weekly payroll
+$startDate = new DateTime($dateFrom);
+$endDate = new DateTime($dateTo);
+$interval = new DateInterval('P1D');
+$dateRange = new DatePeriod($startDate, $interval, $endDate->modify('+1 day'));
+
 foreach ($employees as $employee) {
   $employeeId = $employee['id'];
 
-  for ($day = 1; $day <= $daysInMonth; $day++) {
-    $dateStr = date('Y-m-d', strtotime("$year-$month-$day"));
-    $weekNumber = (int)date('W', strtotime($dateStr));
-    $weekKey = $weekNumber;
+  foreach ($dateRange as $date) {
+    $dateStr = $date->format('Y-m-d');
+    $weekNumber = (int)$date->format('W');
+    $weekKey = $weekNumber . '-' . $date->format('Y');
 
     // Find this employee's share for this day
     $share = 0;
@@ -276,18 +299,18 @@ foreach ($employees as $employee) {
 // Recalculate total monthly payroll and prepare final data
 $payrollData = [];
 foreach ($employeePayrollDetails as $empId => $data) {
-  $totalMonthly = 0;
+  $total = 0;
   foreach ($data['weekly'] as $weekKey => $week) {
-    $totalMonthly += $week['total_share'];
+    $total += $week['total_share'];
   }
 
-  $data['total_monthly'] = $totalMonthly;
+  $data['total'] = $total;
   $payrollData[] = $data;
 }
 
-// Sort payroll data by total monthly payroll (highest first)
+// Sort payroll data by total payroll (highest first)
 usort($payrollData, function ($a, $b) {
-  return $b['total_monthly'] <=> $a['total_monthly'];
+  return $b['total'] <=> $a['total'];
 });
 
 // If this is an AJAX request, return JSON
@@ -302,7 +325,9 @@ if ($isAjax) {
     'year' => $year,
     'payrollData' => $payrollData,
     'dailySales' => $dailySales,
-    'dailyShares' => $dailyShares
+    'dailyShares' => $dailyShares,
+    'dateFrom' => $dateFrom,
+    'dateTo' => $dateTo
   ]);
   exit;
 }
@@ -319,5 +344,7 @@ view("admin/payroll/index.view.php", [
   'payrollData' => $payrollData,
   'dailySales' => $dailySales,
   'dailyShares' => $dailyShares,
-  'daysInMonth' => date('t', strtotime("$year-$month-01"))
+  'daysInMonth' => date('t', strtotime("$year-$month-01")),
+  'dateFrom' => $dateFrom,
+  'dateTo' => $dateTo
 ]);

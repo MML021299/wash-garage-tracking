@@ -33,7 +33,7 @@ require base_path('views/admin/payroll/styles.php');
           </li>
           <li class="nav-item" role="presentation">
             <button class="nav-link" id="payroll-tab" data-bs-toggle="tab" data-bs-target="#payroll-section" type="button" role="tab" aria-controls="payroll-section" aria-selected="false">
-              <i class="bi bi-cash-stack me-1"></i> Weekly Payroll
+              <i class="bi bi-cash-stack me-1"></i> Payroll Summary
             </button>
           </li>
         </ul>
