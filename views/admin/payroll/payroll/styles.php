@@ -107,7 +107,8 @@
     color: #198754 !important;
   }
 
-  /* Payroll Filter Wrapper - Scoped */
+  /* ========== DATE RANGE PICKER STYLES ========== */
+
   .payroll-filter-wrapper {
     gap: 0.75rem !important;
   }
@@ -121,45 +122,171 @@
     flex-wrap: wrap;
   }
 
-  /* Date inputs - scoped to payroll */
-  .payroll-filter-wrapper #payrollDateFrom,
-  .payroll-filter-wrapper #payrollDateTo {
-    font-size: 0.8rem;
-    padding: 0.3rem 0.75rem;
+  .date-range-wrapper {
+    min-width: 280px;
+  }
+
+  .date-range-wrapper label {
+    font-size: 0.75rem;
+    color: #6b7280;
+    font-weight: 500;
+  }
+
+  .date-range-input-container {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .date-range-picker {
+    width: 100% !important;
+    min-width: 260px;
+    padding: 0.3rem 2.2rem 0.3rem 0.75rem !important;
     border-radius: 6px;
     border-color: #d1d5db;
     background-color: #fff;
     transition: all 0.2s ease;
-    min-width: 150px;
     height: 38px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    color: #1a1a2e;
   }
 
-  .payroll-filter-wrapper #payrollDateFrom:hover,
-  .payroll-filter-wrapper #payrollDateTo:hover {
+  .date-range-picker:hover {
     border-color: #4f8cff;
   }
 
-  .payroll-filter-wrapper #payrollDateFrom:focus,
-  .payroll-filter-wrapper #payrollDateTo:focus {
+  .date-range-picker:focus {
     border-color: #4f8cff;
     box-shadow: 0 0 0 3px rgba(79, 140, 255, 0.15);
+    outline: none;
   }
 
-  .payroll-filter-wrapper .date-input-wrapper {
-    gap: 0.25rem !important;
+  .date-range-picker::placeholder {
+    color: #9ca3af;
   }
 
-  .payroll-filter-wrapper .date-input-wrapper label {
-    font-size: 0.75rem;
-    margin-bottom: 0 !important;
-    white-space: nowrap;
+  .date-range-icon {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #6b7280;
+    font-size: 1rem;
+    pointer-events: none;
   }
 
-  .payroll-filter-wrapper .btn-wrapper {
-    gap: 0.25rem !important;
+  /* ========== FLATPCKR OVERRIDES ========== */
+  .flatpickr-calendar {
+    border-radius: 8px !important;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15) !important;
+    border: 1px solid #e5e7eb !important;
+    font-family: inherit !important;
+    padding: 8px !important;
+    background: #fff !important;
   }
 
-  /* Empty state - scoped */
+  .flatpickr-calendar .flatpickr-day {
+    border-radius: 6px !important;
+    font-size: 0.8rem !important;
+    transition: all 0.15s ease !important;
+  }
+
+  .flatpickr-calendar .flatpickr-day:hover {
+    background: #e8f0fe !important;
+    border-color: #4f8cff !important;
+  }
+
+  .flatpickr-calendar .flatpickr-day.selected,
+  .flatpickr-calendar .flatpickr-day.startRange,
+  .flatpickr-calendar .flatpickr-day.endRange {
+    background: #4f8cff !important;
+    border-color: #4f8cff !important;
+    color: #fff !important;
+    font-weight: 600 !important;
+  }
+
+  .flatpickr-calendar .flatpickr-day.selected:hover,
+  .flatpickr-calendar .flatpickr-day.startRange:hover,
+  .flatpickr-calendar .flatpickr-day.endRange:hover {
+    background: #3b6fd4 !important;
+    border-color: #3b6fd4 !important;
+  }
+
+  .flatpickr-calendar .flatpickr-day.inRange {
+    background: #e8f0fe !important;
+    border-color: #e8f0fe !important;
+    color: #1a1a2e !important;
+  }
+
+  .flatpickr-calendar .flatpickr-day.disabled,
+  .flatpickr-calendar .flatpickr-day.flatpickr-disabled {
+    color: #d1d5db !important;
+  }
+
+  .flatpickr-calendar .flatpickr-day.today {
+    border-color: #4f8cff !important;
+    font-weight: 600 !important;
+  }
+
+  .flatpickr-calendar .flatpickr-day.today:hover {
+    background: #e8f0fe !important;
+  }
+
+  .flatpickr-calendar .flatpickr-day.today.selected {
+    background: #4f8cff !important;
+    border-color: #4f8cff !important;
+    color: #fff !important;
+  }
+
+  .flatpickr-calendar .flatpickr-months .flatpickr-month {
+    color: #1a1a2e !important;
+  }
+
+  .flatpickr-calendar .flatpickr-months .flatpickr-prev-month,
+  .flatpickr-calendar .flatpickr-months .flatpickr-next-month {
+    fill: #6b7280 !important;
+    transition: fill 0.2s ease !important;
+  }
+
+  .flatpickr-calendar .flatpickr-months .flatpickr-prev-month:hover,
+  .flatpickr-calendar .flatpickr-months .flatpickr-next-month:hover {
+    fill: #4f8cff !important;
+  }
+
+  .flatpickr-calendar .flatpickr-weekday {
+    color: #6b7280 !important;
+    font-size: 0.7rem !important;
+    font-weight: 600 !important;
+    text-transform: uppercase !important;
+  }
+
+  .flatpickr-calendar .flatpickr-current-month .flatpickr-monthDropdown-months {
+    font-weight: 600 !important;
+  }
+
+  .flatpickr-calendar .flatpickr-current-month .numInputWrapper {
+    font-weight: 600 !important;
+  }
+
+  .flatpickr-calendar .flatpickr-ranges .flatpickr-range-separator {
+    color: #6b7280 !important;
+  }
+
+  /* Range selection visual feedback */
+  .flatpickr-calendar .flatpickr-day.startRange:not(.endRange) {
+    border-radius: 6px 0 0 6px !important;
+  }
+
+  .flatpickr-calendar .flatpickr-day.endRange:not(.startRange) {
+    border-radius: 0 6px 6px 0 !important;
+  }
+
+  .flatpickr-calendar .flatpickr-day.startRange.endRange {
+    border-radius: 6px !important;
+  }
+
+  /* ========== EMPTY STATE ========== */
   .payroll-empty-state .fs-1 {
     font-size: 3rem !important;
   }
@@ -187,9 +314,12 @@
       min-width: 90px;
     }
 
-    .payroll-filter-wrapper #payrollDateFrom,
-    .payroll-filter-wrapper #payrollDateTo {
-      min-width: 120px;
+    .date-range-wrapper {
+      min-width: 220px;
+    }
+
+    .date-range-picker {
+      min-width: 200px;
       font-size: 0.75rem;
     }
   }
@@ -239,6 +369,17 @@
     .payroll-table tfoot .grand-total {
       font-size: 0.85rem;
     }
+
+    .date-range-wrapper {
+      min-width: 180px;
+      width: 100%;
+    }
+
+    .date-range-picker {
+      min-width: 150px;
+      width: 100% !important;
+      font-size: 0.75rem;
+    }
   }
 
   @media (max-width: 576px) {
@@ -266,41 +407,26 @@
       width: 100%;
     }
 
-    .payroll-filter-wrapper .date-input-wrapper {
-      flex-direction: column !important;
-      align-items: stretch !important;
-      gap: 0.25rem !important;
-      width: 100%;
+    .date-range-wrapper {
+      min-width: 100% !important;
+      width: 100% !important;
     }
 
-    .payroll-filter-wrapper .date-input-wrapper label {
+    .date-range-wrapper label {
       font-size: 0.7rem;
     }
 
-    .payroll-filter-wrapper #payrollDateFrom,
-    .payroll-filter-wrapper #payrollDateTo {
+    .date-range-picker {
       min-width: 100% !important;
       width: 100% !important;
       font-size: 0.75rem;
-      padding: 0.35rem 0.6rem;
+      padding: 0.35rem 2rem 0.35rem 0.6rem !important;
       height: 38px;
     }
 
-    .payroll-filter-wrapper .btn-wrapper {
-      flex-direction: row !important;
-      gap: 0.5rem !important;
-      width: 100%;
-    }
-
-    .payroll-filter-wrapper .btn-wrapper .btn-sm {
-      flex: 1;
-      min-width: 60px;
-      padding: 0.35rem 0.5rem;
-      font-size: 0.7rem;
-      height: 38px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+    .date-range-icon {
+      font-size: 0.85rem;
+      right: 8px;
     }
 
     .payroll-table {
@@ -368,6 +494,16 @@
     .payroll-empty-state .small {
       font-size: 0.7rem !important;
     }
+
+    /* Flatpickr mobile adjustments */
+    .flatpickr-calendar {
+      width: 300px !important;
+      max-width: 95vw !important;
+    }
+
+    .flatpickr-calendar .flatpickr-day {
+      font-size: 0.7rem !important;
+    }
   }
 
   @media (max-width: 400px) {
@@ -418,18 +554,10 @@
       font-size: 0.65rem;
     }
 
-    .payroll-filter-wrapper #payrollDateFrom,
-    .payroll-filter-wrapper #payrollDateTo {
+    .date-range-picker {
       font-size: 0.65rem;
-      padding: 0.25rem 0.4rem;
+      padding: 0.25rem 1.8rem 0.25rem 0.4rem !important;
       height: 34px;
-    }
-
-    .payroll-filter-wrapper .btn-wrapper .btn-sm {
-      font-size: 0.6rem;
-      padding: 0.25rem 0.4rem;
-      height: 34px;
-      min-width: 50px;
     }
   }
 
@@ -443,16 +571,10 @@
       background: #f1f5f9;
     }
 
-    .payroll-filter-wrapper #payrollDateFrom,
-    .payroll-filter-wrapper #payrollDateTo {
+    .date-range-picker {
       font-size: 16px !important;
       /* Prevents zoom on iOS */
       min-height: 44px;
-    }
-
-    .payroll-filter-wrapper .btn-wrapper .btn-sm {
-      min-height: 44px;
-      min-width: 60px;
     }
   }
 
@@ -473,24 +595,19 @@
       font-size: 0.65rem;
     }
 
-    .payroll-filter-wrapper #payrollDateFrom,
-    .payroll-filter-wrapper #payrollDateTo {
-      min-width: 120px !important;
+    .date-range-wrapper {
+      min-width: 200px !important;
+      width: auto !important;
+    }
+
+    .date-range-picker {
+      min-width: 180px !important;
       width: auto !important;
     }
 
     .payroll-filter-wrapper .payroll-date-wrapper {
       flex-direction: row !important;
       flex-wrap: wrap !important;
-    }
-
-    .payroll-filter-wrapper .date-input-wrapper {
-      flex-direction: row !important;
-      flex-wrap: wrap !important;
-    }
-
-    .payroll-filter-wrapper .btn-wrapper {
-      flex: 0 1 auto;
     }
   }
 
@@ -511,6 +628,10 @@
 
     .payroll-table tbody tr:nth-child(even) {
       background: #f9f9f9 !important;
+    }
+
+    .date-range-picker {
+      border: 1px solid #ccc !important;
     }
   }
 </style>

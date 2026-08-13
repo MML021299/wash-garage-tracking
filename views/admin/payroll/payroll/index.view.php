@@ -12,21 +12,17 @@
         </span>
       </div>
       <div class="d-flex align-items-center gap-2 flex-wrap payroll-date-wrapper">
-        <div class="d-flex align-items-center gap-2 date-input-wrapper">
-          <label for="payrollDateFrom" class="text-muted small fw-medium mb-0">From</label>
-          <input type="date" class="form-control form-control-sm" id="payrollDateFrom" value="<?= date('Y-m-d', strtotime('first day of this month')) ?>">
-        </div>
-        <div class="d-flex align-items-center gap-2 date-input-wrapper">
-          <label for="payrollDateTo" class="text-muted small fw-medium mb-0">To</label>
-          <input type="date" class="form-control form-control-sm" id="payrollDateTo" value="<?= date('Y-m-d') ?>">
-        </div>
-        <div class="d-flex align-items-center gap-2 btn-wrapper">
-          <button class="btn btn-primary btn-sm" id="applyPayrollDateBtn">
-            <i class="bi bi-search me-1"></i> Apply
-          </button>
-          <button class="btn btn-outline-secondary btn-sm" id="resetPayrollDateBtn">
-            <i class="bi bi-arrow-counterclockwise me-1"></i> Reset
-          </button>
+        <div class="date-range-wrapper">
+          <label for="payrollDateRange" class="text-muted small fw-medium mb-1 d-block">Date Range</label>
+          <div class="date-range-input-container">
+            <input type="text" class="form-control form-control-sm date-range-picker" id="payrollDateRange"
+              placeholder="Select date range"
+              value="<?= date('M d, Y', strtotime('first day of this month')) ?> - <?= date('M d, Y') ?>"
+              readonly>
+            <i class="bi bi-calendar3 date-range-icon"></i>
+          </div>
+          <input type="hidden" id="payrollDateFrom" value="<?= date('Y-m-d', strtotime('first day of this month')) ?>">
+          <input type="hidden" id="payrollDateTo" value="<?= date('Y-m-d') ?>">
         </div>
       </div>
     </div>

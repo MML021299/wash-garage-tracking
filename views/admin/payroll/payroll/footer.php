@@ -1,16 +1,101 @@
 <script>
   document.addEventListener('DOMContentLoaded', function() {
     // DOM Elements
-    const payrollDateFrom = document.getElementById('payrollDateFrom');
-    const payrollDateTo = document.getElementById('payrollDateTo');
-    const applyPayrollDateBtn = document.getElementById('applyPayrollDateBtn');
-    const resetPayrollDateBtn = document.getElementById('resetPayrollDateBtn');
+    const dateRangeInput = document.getElementById('payrollDateRange');
+    const dateFromHidden = document.getElementById('payrollDateFrom');
+    const dateToHidden = document.getElementById('payrollDateTo');
     const payrollTable = document.getElementById('payrollTable');
 
     // Current state
     let latestPayrollData = null;
-    let currentDateFrom = payrollDateFrom ? payrollDateFrom.value : null;
-    let currentDateTo = payrollDateTo ? payrollDateTo.value : null;
+    let currentDateFrom = dateFromHidden ? dateFromHidden.value : null;
+    let currentDateTo = dateToHidden ? dateToHidden.value : null;
+    let debounceTimer = null;
+    let datePickerInstance = null;
+
+    // ========== DATE RANGE PICKER ==========
+    function initializeDateRangePicker() {
+      if (!dateRangeInput) return;
+
+      // Check if flatpickr is loaded
+      if (typeof flatpickr === 'undefined') {
+        // Load flatpickr dynamically
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = 'https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css';
+        document.head.appendChild(link);
+
+        const script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/flatpickr';
+        script.onload = function() {
+          initFlatpickr();
+        };
+        document.head.appendChild(script);
+      } else {
+        initFlatpickr();
+      }
+    }
+
+    function initFlatpickr() {
+      if (!dateRangeInput || typeof flatpickr === 'undefined') return;
+
+      // Get current values
+      const fromDate = dateFromHidden ? dateFromHidden.value : null;
+      const toDate = dateToHidden ? dateToHidden.value : null;
+
+      datePickerInstance = flatpickr(dateRangeInput, {
+        mode: 'range',
+        dateFormat: 'M d, Y',
+        defaultDate: fromDate && toDate ? [fromDate, toDate] : null,
+        maxDate: 'today',
+        allowInput: false,
+        disableMobile: true,
+        onClose: function(selectedDates, dateStr, instance) {
+          if (selectedDates.length === 2) {
+            const from = selectedDates[0];
+            const to = selectedDates[1];
+
+            // Format for hidden inputs
+            const fromFormatted = formatDateForInput(from);
+            const toFormatted = formatDateForInput(to);
+
+            // Update hidden inputs
+            if (dateFromHidden) dateFromHidden.value = fromFormatted;
+            if (dateToHidden) dateToHidden.value = toFormatted;
+
+            // Update display
+            const displayFrom = formatDateDisplay(from);
+            const displayTo = formatDateDisplay(to);
+            dateRangeInput.value = `${displayFrom} - ${displayTo}`;
+
+            // Trigger date change
+            currentDateFrom = fromFormatted;
+            currentDateTo = toFormatted;
+            handleDateChange();
+          }
+        },
+        onChange: function(selectedDates, dateStr, instance) {
+          // Update display as user selects
+          if (selectedDates.length === 1) {
+            const date = selectedDates[0];
+            const displayDate = formatDateDisplay(date);
+            dateRangeInput.value = displayDate;
+          }
+        }
+      });
+    }
+
+    function formatDateForInput(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function formatDateDisplay(date) {
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return `${months[date.getMonth()]} ${String(date.getDate()).padStart(2, '0')}, ${date.getFullYear()}`;
+    }
 
     // ========== PAYROLL TABLE UPDATE ==========
 
@@ -175,14 +260,19 @@
       }
     }
 
-    // ========== DATE RANGE EVENT HANDLERS ==========
+    // ========== AUTO-FILTER ON DATE CHANGE ==========
+    function handleDateChange() {
+      // Clear any pending debounce
+      if (debounceTimer) {
+        clearTimeout(debounceTimer);
+      }
 
-    // Apply date range
-    if (applyPayrollDateBtn) {
-      applyPayrollDateBtn.addEventListener('click', function() {
-        const dateFrom = payrollDateFrom ? payrollDateFrom.value : null;
-        const dateTo = payrollDateTo ? payrollDateTo.value : null;
+      // Debounce to avoid multiple rapid requests
+      debounceTimer = setTimeout(() => {
+        const dateFrom = dateFromHidden ? dateFromHidden.value : null;
+        const dateTo = dateToHidden ? dateToHidden.value : null;
 
+        // Validate date range
         if (dateFrom && dateTo && dateFrom > dateTo) {
           if (typeof window.showSnackbar === 'function') {
             window.showSnackbar('"From" date cannot be later than "To" date', 'error');
@@ -193,47 +283,11 @@
         currentDateFrom = dateFrom;
         currentDateTo = dateTo;
         loadPayrollData(dateFrom, dateTo);
-      });
+      }, 300); // 300ms debounce
     }
 
-    // Reset date range
-    if (resetPayrollDateBtn) {
-      resetPayrollDateBtn.addEventListener('click', function() {
-        // Reset to current month's first day and today
-        const now = new Date();
-        const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
-
-        if (payrollDateFrom) {
-          payrollDateFrom.value = firstDay.toISOString().split('T')[0];
-        }
-        if (payrollDateTo) {
-          payrollDateTo.value = now.toISOString().split('T')[0];
-        }
-
-        currentDateFrom = payrollDateFrom ? payrollDateFrom.value : null;
-        currentDateTo = payrollDateTo ? payrollDateTo.value : null;
-        loadPayrollData(currentDateFrom, currentDateTo);
-      });
-    }
-
-    // Enter key support for date inputs
-    if (payrollDateFrom) {
-      payrollDateFrom.addEventListener('keypress', function(e) {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          if (applyPayrollDateBtn) applyPayrollDateBtn.click();
-        }
-      });
-    }
-
-    if (payrollDateTo) {
-      payrollDateTo.addEventListener('keypress', function(e) {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          if (applyPayrollDateBtn) applyPayrollDateBtn.click();
-        }
-      });
-    }
+    // ========== INITIALIZE DATE RANGE PICKER ==========
+    initializeDateRangePicker();
 
     // ========== EXPOSE FUNCTIONS GLOBALLY ==========
     window.updatePayrollTable = function(data) {
@@ -270,7 +324,6 @@
     }
 
     // Listen for month change from attendance module
-    // This will be triggered when navigation buttons are clicked in attendance
     const originalLoadAttendance = window.loadAttendance;
     if (originalLoadAttendance) {
       window.loadAttendance = function() {
