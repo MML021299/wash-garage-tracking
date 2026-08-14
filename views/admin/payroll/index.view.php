@@ -87,6 +87,48 @@ require base_path('views/admin/payroll/styles.php');
       </div>
     </div>
   </div>
+
+  <!-- Attendance Status Modal - Direct child of body for proper positioning -->
+  <div class="modal fade" id="attendanceStatusModal" tabindex="-1" aria-labelledby="attendanceStatusModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="attendanceStatusModalLabel">
+            <i class="bi bi-calendar-check me-2"></i>Set Attendance
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="text-center mb-3">
+            <div class="attendance-date-display">
+              <span class="text-muted small">Date</span>
+              <h6 class="mb-0" id="attendanceModalDateValue">--</h6>
+            </div>
+          </div>
+          <div class="attendance-status-options" id="attendanceStatusOptions">
+            <button class="status-option-btn" data-status="Full Day">
+              <span class="status-option-dot full-day"></span>
+              <span class="status-option-label">Full Day</span>
+              <span class="status-option-check"><i class="bi bi-check-circle-fill"></i></span>
+            </button>
+            <button class="status-option-btn" data-status="Half Day">
+              <span class="status-option-dot half-day"></span>
+              <span class="status-option-label">Half Day</span>
+              <span class="status-option-check"><i class="bi bi-check-circle-fill"></i></span>
+            </button>
+            <button class="status-option-btn" data-status="Absent">
+              <span class="status-option-dot absent"></span>
+              <span class="status-option-label">Absent</span>
+              <span class="status-option-check"><i class="bi bi-check-circle-fill"></i></span>
+            </button>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
 </body>
 
 <?php require base_path('views/admin/payroll/footer.php'); ?>

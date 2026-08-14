@@ -59,6 +59,10 @@
     border-color: #4f8cff;
   }
 
+  .calendar-day:active {
+    transform: scale(0.95);
+  }
+
   .calendar-day.empty {
     background: transparent;
     border: 2px solid transparent;
@@ -109,6 +113,7 @@
     line-height: 1;
     position: relative;
     z-index: 1;
+    pointer-events: none;
   }
 
   .calendar-day.weekend .day-number {
@@ -137,83 +142,18 @@
     border-radius: 50%;
   }
 
-  /* Status dropdown for changing status */
-  .calendar-day .status-dropdown {
-    position: absolute;
-    bottom: calc(100% + 8px);
-    left: 50%;
-    transform: translateX(-50%) scale(0.9);
-    background: #ffffff;
-    border-radius: 8px;
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
-    padding: 4px;
-    min-width: 90px;
-    opacity: 0;
-    visibility: hidden;
-    transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-    z-index: 100;
-    pointer-events: none;
-    border: 1px solid #e5e7eb;
-  }
-
-  .calendar-day .status-dropdown.show {
-    opacity: 1;
-    visibility: visible;
-    transform: translateX(-50%) scale(1);
-    pointer-events: auto;
-  }
-
-  .calendar-day .status-dropdown .dropdown-item {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 10px;
-    border-radius: 4px;
-    font-size: 0.7rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.15s ease;
-    border: none;
-    background: transparent;
-    width: 100%;
-    color: #1a1a2e;
-  }
-
-  .calendar-day .status-dropdown .dropdown-item:hover {
-    background: #f3f4f6;
-  }
-
-  .calendar-day .status-dropdown .dropdown-item .dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    flex-shrink: 0;
-  }
-
-  .calendar-day .status-dropdown .dropdown-item .dot.full-day {
-    background: #22c55e;
-  }
-
-  .calendar-day .status-dropdown .dropdown-item .dot.half-day {
-    background: #f59e0b;
-  }
-
-  .calendar-day .status-dropdown .dropdown-item .dot.absent {
-    background: #ef4444;
-  }
-
-  .calendar-day .status-dropdown .dropdown-item.active {
-    background: #f0f7ff;
-    font-weight: 600;
-  }
-
-  /* Clickable area for status change */
+  /* Clickable area for opening modal - covers the entire day */
   .calendar-day .status-click-area {
     position: absolute;
     inset: 0;
     cursor: pointer;
     border-radius: 6px;
-    z-index: 0;
+    z-index: 2;
+  }
+
+  /* Ensure the day number is clickable */
+  .calendar-day .day-number {
+    pointer-events: none;
   }
 
   /* Legend */
@@ -260,6 +200,278 @@
   .calendar-legend .legend-item .dot.no-status {
     background: #ffffff;
     border: 1px solid #d1d5db;
+  }
+
+  /* ========== ATTENDANCE STATUS MODAL ========== */
+  /* Modal is now a direct child of body for proper positioning */
+  #attendanceStatusModal .modal-content {
+    border: none;
+    border-radius: 1rem;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+    transform: scale(0.95) translateY(20px);
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  #attendanceStatusModal.show .modal-content {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+
+  #attendanceStatusModal .modal-header {
+    background: linear-gradient(135deg, #f0f7fe 0%, #e3eef9 100%);
+    border-radius: 1rem 1rem 0 0;
+    border-bottom: 1px solid rgba(90, 169, 230, 0.15);
+    padding: 1.2rem 1.5rem;
+    transform: translateY(-10px);
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s;
+  }
+
+  #attendanceStatusModal.show .modal-header {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  #attendanceStatusModal .modal-body {
+    padding: 1.5rem;
+    transform: translateY(10px);
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s;
+  }
+
+  #attendanceStatusModal.show .modal-body {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  #attendanceStatusModal .modal-footer {
+    border-top: 1px solid rgba(90, 169, 230, 0.15);
+    padding: 0.75rem 1.5rem;
+    transform: translateY(10px);
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s;
+  }
+
+  #attendanceStatusModal.show .modal-footer {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  /* Ensure modal is centered on the page, not just the calendar */
+  #attendanceStatusModal .modal-dialog {
+    display: flex;
+    align-items: center;
+    min-height: calc(100% - 1rem);
+    margin: 0.5rem auto;
+    max-width: 380px;
+    /* Limit max width */
+  }
+
+  #attendanceStatusModal .modal-dialog-centered {
+    display: flex;
+    align-items: center;
+    min-height: calc(100% - 1rem);
+  }
+
+  /* Mobile size reduction */
+  @media (max-width: 576px) {
+    #attendanceStatusModal .modal-dialog {
+      max-width: 320px;
+      margin: 0.25rem auto;
+    }
+
+    #attendanceStatusModal .modal-header {
+      padding: 0.8rem 1rem;
+    }
+
+    #attendanceStatusModal .modal-header h5 {
+      font-size: 0.95rem;
+    }
+
+    #attendanceStatusModal .modal-body {
+      padding: 0.8rem 1rem;
+    }
+
+    #attendanceStatusModal .modal-footer {
+      padding: 0.5rem 1rem;
+    }
+
+    .status-option-btn {
+      padding: 0.5rem 0.7rem;
+      font-size: 0.8rem;
+    }
+
+    .status-option-btn .status-option-dot {
+      width: 12px;
+      height: 12px;
+    }
+
+    .attendance-date-display h6 {
+      font-size: 0.85rem;
+    }
+
+    .attendance-date-display {
+      padding: 0.4rem 0.8rem;
+    }
+
+    .attendance-date-display .text-muted {
+      font-size: 0.6rem;
+    }
+
+    .attendance-status-options {
+      gap: 0.4rem;
+    }
+  }
+
+  @media (max-width: 400px) {
+    #attendanceStatusModal .modal-dialog {
+      max-width: 280px;
+      margin: 0.15rem auto;
+    }
+
+    #attendanceStatusModal .modal-header {
+      padding: 0.6rem 0.8rem;
+    }
+
+    #attendanceStatusModal .modal-header h5 {
+      font-size: 0.85rem;
+    }
+
+    #attendanceStatusModal .modal-body {
+      padding: 0.6rem 0.8rem;
+    }
+
+    #attendanceStatusModal .modal-footer {
+      padding: 0.4rem 0.8rem;
+    }
+
+    .status-option-btn {
+      padding: 0.4rem 0.6rem;
+      font-size: 0.75rem;
+      gap: 0.5rem;
+    }
+
+    .status-option-btn .status-option-dot {
+      width: 10px;
+      height: 10px;
+    }
+
+    .attendance-date-display h6 {
+      font-size: 0.8rem;
+    }
+
+    .attendance-date-display {
+      padding: 0.3rem 0.6rem;
+    }
+
+    .attendance-date-display .text-muted {
+      font-size: 0.55rem;
+    }
+
+    .attendance-status-options {
+      gap: 0.3rem;
+    }
+  }
+
+  /* Date display in modal */
+  .attendance-date-display {
+    padding: 0.5rem 1rem;
+    background: #f8fafc;
+    border-radius: 8px;
+    border: 1px solid #e5e7eb;
+  }
+
+  .attendance-date-display .text-muted {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .attendance-date-display h6 {
+    color: #1a1a2e;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  /* Status option buttons */
+  .attendance-status-options {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+
+  .status-option-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.7rem 1rem;
+    border: 2px solid #e5e7eb;
+    border-radius: 8px;
+    background: #ffffff;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    width: 100%;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: #1a1a2e;
+    position: relative;
+  }
+
+  .status-option-btn:hover {
+    border-color: #4f8cff;
+    background: #f8faff;
+    transform: translateX(4px);
+  }
+
+  .status-option-btn:active {
+    transform: scale(0.98);
+  }
+
+  .status-option-btn.active {
+    border-color: #4f8cff;
+    background: #f0f7ff;
+    box-shadow: 0 0 0 3px rgba(79, 140, 255, 0.15);
+  }
+
+  .status-option-btn .status-option-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    border: 2px solid transparent;
+  }
+
+  .status-option-btn .status-option-dot.full-day {
+    background: #22c55e;
+    border-color: #16a34a;
+  }
+
+  .status-option-btn .status-option-dot.half-day {
+    background: #f59e0b;
+    border-color: #d97706;
+  }
+
+  .status-option-btn .status-option-dot.absent {
+    background: #ef4444;
+    border-color: #dc2626;
+  }
+
+  .status-option-btn .status-option-label {
+    flex: 1;
+    text-align: left;
+  }
+
+  .status-option-btn .status-option-check {
+    opacity: 0;
+    transition: all 0.2s ease;
+    color: #4f8cff;
+    font-size: 1.1rem;
+  }
+
+  .status-option-btn.active .status-option-check {
+    opacity: 1;
   }
 
   /* ========== SUMMARY STATS - Compact ========== */
@@ -325,6 +537,11 @@
 
     .calendar-day .day-number {
       font-size: 0.75rem;
+    }
+
+    .status-option-btn {
+      padding: 0.6rem 0.8rem;
+      font-size: 0.85rem;
     }
   }
 
@@ -431,5 +648,50 @@
       width: 8px;
       height: 8px;
     }
+  }
+
+  /* Touch-friendly improvements */
+  @media (hover: none) {
+    .calendar-day:hover {
+      transform: none;
+    }
+
+    .calendar-day:active {
+      transform: scale(0.92);
+    }
+
+    .status-option-btn:hover {
+      transform: none;
+    }
+
+    .status-option-btn:active {
+      transform: scale(0.95);
+    }
+  }
+
+  /* Backdrop animation - ensure modal is above everything */
+  .modal-backdrop {
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    z-index: 1040 !important;
+  }
+
+  .modal-backdrop.show {
+    opacity: 0.5;
+  }
+
+  /* Ensure modal has proper z-index */
+  #attendanceStatusModal {
+    z-index: 1050 !important;
+  }
+
+  #attendanceStatusModal .modal-dialog {
+    z-index: 1051 !important;
+  }
+
+  /* Focus styles for accessibility */
+  .status-option-btn:focus-visible {
+    outline: 2px solid #4f8cff;
+    outline-offset: 2px;
   }
 </style>

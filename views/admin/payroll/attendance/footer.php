@@ -13,13 +13,123 @@
     const presentCount = document.getElementById('presentCount');
     const totalDays = document.getElementById('totalDays');
 
+    // Modal Elements
+    let attendanceModal = null;
+    const attendanceModalDateValue = document.getElementById('attendanceModalDateValue');
+    const attendanceStatusOptions = document.getElementById('attendanceStatusOptions');
+
     // Current state
     let currentEmployeeId = <?= $selectedEmployeeId ?: 'null' ?>;
     let currentMonth = <?= $month ?>;
     let currentYear = <?= $year ?>;
+    let pendingDate = null;
+    let pendingDayElement = null;
 
     // Store the latest payroll data for filtering
     let latestPayrollData = null;
+
+    // ========== SNACKBAR SYSTEM (Reused from other pages) ==========
+    function showSnackbar(message, type = 'info', title = '') {
+      let container = document.getElementById('snackbarContainer');
+      if (!container) {
+        container = document.createElement('div');
+        container.id = 'snackbarContainer';
+        container.className = 'snackbar-container';
+        document.body.appendChild(container);
+      }
+
+      const icons = {
+        success: '✅',
+        error: '❌',
+        warning: '⚠️',
+        info: 'ℹ️'
+      };
+
+      const titles = {
+        success: 'Success',
+        error: 'Error',
+        warning: 'Warning',
+        info: 'Information'
+      };
+
+      const finalTitle = title || titles[type] || 'Notification';
+      const icon = icons[type] || 'ℹ️';
+
+      const snackbar = document.createElement('div');
+      snackbar.className = `snackbar snackbar-${type}`;
+      snackbar.innerHTML = `
+        <div class="snackbar-icon">${icon}</div>
+        <div class="snackbar-content">
+          <div class="snackbar-title">${finalTitle}</div>
+          <div class="snackbar-message">${message}</div>
+        </div>
+        <button class="snackbar-close" aria-label="Close notification">&times;</button>
+        <div class="snackbar-progress">
+          <div class="snackbar-progress-bar" style="width: 100%;"></div>
+        </div>
+      `;
+
+      container.appendChild(snackbar);
+
+      requestAnimationFrame(() => {
+        snackbar.classList.add('show');
+      });
+
+      const closeBtn = snackbar.querySelector('.snackbar-close');
+      closeBtn.addEventListener('click', function() {
+        removeSnackbar(snackbar);
+      });
+
+      let timeLeft = 5000;
+      const interval = 50;
+      const progressBar = snackbar.querySelector('.snackbar-progress-bar');
+      const progressInterval = setInterval(() => {
+        timeLeft -= interval;
+        if (timeLeft <= 0) {
+          clearInterval(progressInterval);
+          removeSnackbar(snackbar);
+        } else {
+          const percentage = (timeLeft / 5000) * 100;
+          progressBar.style.width = `${percentage}%`;
+        }
+      }, interval);
+
+      snackbar.dataset.interval = progressInterval;
+    }
+
+    function removeSnackbar(snackbar) {
+      if (!snackbar || snackbar.dataset.removing === 'true') return;
+      snackbar.dataset.removing = 'true';
+
+      if (snackbar.dataset.interval) {
+        clearInterval(parseInt(snackbar.dataset.interval));
+      }
+
+      snackbar.classList.remove('show');
+      snackbar.classList.add('hiding');
+
+      setTimeout(() => {
+        if (snackbar.parentNode) {
+          snackbar.parentNode.removeChild(snackbar);
+        }
+      }, 400);
+    }
+
+    function showSuccess(message, title = 'Success') {
+      showSnackbar(message, 'success', title);
+    }
+
+    function showError(message, title = 'Error') {
+      showSnackbar(message, 'error', title);
+    }
+
+    function showWarning(message, title = 'Warning') {
+      showSnackbar(message, 'warning', title);
+    }
+
+    function showInfo(message, title = 'Information') {
+      showSnackbar(message, 'info', title);
+    }
 
     // ========== STATUS OPTIONS ==========
     const STATUS_OPTIONS = [{
@@ -76,23 +186,125 @@
       if (presentCount) presentCount.textContent = present;
     }
 
-    // Close all open dropdowns
-    function closeAllDropdowns() {
-      document.querySelectorAll('.status-dropdown.show').forEach(el => {
-        el.classList.remove('show');
+    // ========== ATTENDANCE STATUS MODAL ==========
+
+    function initializeModal() {
+      const modalElement = document.getElementById('attendanceStatusModal');
+      if (!modalElement) return;
+
+      // Make sure modal is a direct child of body
+      if (modalElement.parentElement !== document.body) {
+        document.body.appendChild(modalElement);
+      }
+
+      attendanceModal = new bootstrap.Modal(modalElement, {
+        backdrop: 'static',
+        keyboard: true,
+        focus: true
+      });
+
+      // Reset pending data when modal is hidden
+      modalElement.addEventListener('hidden.bs.modal', function() {
+        pendingDate = null;
+        pendingDayElement = null;
       });
     }
 
-    // Toggle dropdown for a specific day
-    function toggleDropdown(dayElement, event) {
-      event.stopPropagation();
-      closeAllDropdowns();
-
-      const dropdown = dayElement.querySelector('.status-dropdown');
-      if (dropdown) {
-        dropdown.classList.toggle('show');
+    function openStatusModal(date, dayElement) {
+      if (!attendanceModal) {
+        initializeModal();
+        if (!attendanceModal) return;
       }
+
+      pendingDate = date;
+      pendingDayElement = dayElement;
+
+      // Format the date for display
+      const dateObj = new Date(date + 'T00:00:00');
+      const options = {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      };
+      const formattedDate = dateObj.toLocaleDateString('en-US', options);
+      if (attendanceModalDateValue) {
+        attendanceModalDateValue.textContent = formattedDate;
+      }
+
+      // Get current status for this date
+      const currentStatus = dayElement ? dayElement.dataset.status : null;
+
+      // Update option buttons to show current selection
+      const optionBtns = attendanceStatusOptions.querySelectorAll('.status-option-btn');
+      optionBtns.forEach(btn => {
+        const status = btn.dataset.status;
+        btn.classList.toggle('active', status === currentStatus);
+      });
+
+      attendanceModal.show();
     }
+
+    async function handleStatusSelection(status) {
+      if (!pendingDate || !pendingDayElement) {
+        if (attendanceModal) attendanceModal.hide();
+        return;
+      }
+
+      // Get the employee name for the snackbar message
+      let employeeName = '';
+      const employeeFilter = document.getElementById('employeeFilter');
+      if (employeeFilter) {
+        const selectedOption = employeeFilter.options[employeeFilter.selectedIndex];
+        if (selectedOption) {
+          employeeName = selectedOption.textContent.trim();
+        }
+      }
+
+      // Update attendance
+      await updateAttendance(currentEmployeeId, pendingDate, status, pendingDayElement, employeeName);
+
+      // Close modal
+      if (attendanceModal) attendanceModal.hide();
+
+      // Clear pending data
+      pendingDate = null;
+      pendingDayElement = null;
+    }
+
+    // ========== MODAL EVENT LISTENERS ==========
+
+    // Status option buttons
+    if (attendanceStatusOptions) {
+      attendanceStatusOptions.addEventListener('click', function(e) {
+        const btn = e.target.closest('.status-option-btn');
+        if (!btn) return;
+
+        const status = btn.dataset.status;
+        handleStatusSelection(status);
+      });
+
+      // Keyboard shortcut: Enter to confirm selection
+      attendanceStatusOptions.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+          const activeBtn = this.querySelector('.status-option-btn.active');
+          if (activeBtn) {
+            e.preventDefault();
+            const status = activeBtn.dataset.status;
+            handleStatusSelection(status);
+          }
+        }
+      });
+    }
+
+    // Close modal on escape
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && attendanceModal && attendanceModal._isShown) {
+        attendanceModal.hide();
+        pendingDate = null;
+        pendingDayElement = null;
+      }
+    });
 
     async function loadAttendance() {
       if (!currentEmployeeId) {
@@ -145,15 +357,11 @@
             window.updatePayrollTable(latestPayrollData);
           }
         } else {
-          if (typeof window.showSnackbar === 'function') {
-            window.showSnackbar(result.message || 'Failed to load attendance', 'error');
-          }
+          showError(result.message || 'Failed to load attendance');
         }
       } catch (error) {
         console.error('Error loading attendance:', error);
-        if (typeof window.showSnackbar === 'function') {
-          window.showSnackbar('An error occurred while loading attendance', 'error');
-        }
+        showError('An error occurred while loading attendance');
       }
     }
 
@@ -196,18 +404,7 @@
         html += `
           <div class="calendar-day ${todayClass} ${weekendClass} ${statusClass}" data-date="${dateStr}" data-status="${status || ''}">
             <span class="day-number">${day}</span>
-            
-            <!-- Status Dropdown -->
-            <div class="status-dropdown" data-date="${dateStr}">
-              ${STATUS_OPTIONS.map(opt => `
-                <button class="dropdown-item ${status === opt.value ? 'active' : ''}" data-status="${opt.value}">
-                  <span class="dot ${opt.class}"></span>
-                  ${opt.label}
-                </button>
-              `).join('')}
-            </div>
-            
-            <!-- Click area to toggle dropdown -->
+            <!-- Click area to open modal - covers the entire day including the number -->
             <div class="status-click-area" data-date="${dateStr}"></div>
           </div>
         `;
@@ -217,50 +414,22 @@
         calendarGrid.innerHTML = html;
       }
 
-      // Attach event listeners for dropdown toggling
+      // Attach event listeners for opening the modal - using the day element itself
       document.querySelectorAll('.calendar-day:not(.empty)').forEach(dayElement => {
-        const clickArea = dayElement.querySelector('.status-click-area');
-        if (clickArea) {
-          clickArea.addEventListener('click', function(e) {
-            toggleDropdown(dayElement, e);
-          });
-        }
+        // Click on the day element itself opens the modal
+        dayElement.addEventListener('click', function(e) {
+          // Prevent opening if clicking on the modal or if it's already open
+          if (e.target.closest('.modal')) return;
 
-        // Dropdown item click - update status
-        const dropdownItems = dayElement.querySelectorAll('.dropdown-item');
-        dropdownItems.forEach(item => {
-          item.addEventListener('click', function(e) {
-            e.stopPropagation();
-            const date = dayElement.dataset.date;
-            const status = this.dataset.status;
-            const employeeId = currentEmployeeId;
-
-            // Close dropdown
-            const dropdown = dayElement.querySelector('.status-dropdown');
-            if (dropdown) dropdown.classList.remove('show');
-
-            // Update attendance
-            updateAttendance(employeeId, date, status, dayElement);
-          });
+          const date = this.dataset.date;
+          if (date) {
+            openStatusModal(date, this);
+          }
         });
-      });
-
-      // Close dropdowns when clicking outside
-      document.addEventListener('click', function(e) {
-        if (!e.target.closest('.calendar-day')) {
-          closeAllDropdowns();
-        }
-      });
-
-      // Close dropdowns on escape key
-      document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') {
-          closeAllDropdowns();
-        }
       });
     }
 
-    async function updateAttendance(employeeId, date, status, dayElement) {
+    async function updateAttendance(employeeId, date, status, dayElement, employeeName) {
       try {
         const response = await fetch('/payroll/attendance-update', {
           method: 'POST',
@@ -270,7 +439,7 @@
           body: new URLSearchParams({
             employee_id: employeeId,
             date: date,
-            status: status
+            status: status || '' // Send empty string if no status
           })
         });
 
@@ -280,7 +449,7 @@
           // Update the UI for this specific day
           if (dayElement) {
             // Update the data attribute
-            dayElement.dataset.status = status;
+            dayElement.dataset.status = status || '';
 
             // Remove all status classes
             dayElement.classList.remove('status-full-day', 'status-half-day', 'status-absent');
@@ -300,27 +469,26 @@
             if (statusClass) {
               dayElement.classList.add(statusClass);
             }
-
-            // Update dropdown items
-            const dropdownItems = dayElement.querySelectorAll('.dropdown-item');
-            dropdownItems.forEach(item => {
-              item.classList.toggle('active', item.dataset.status === status);
-            });
           }
+
+          // Show success snackbar
+          const dateDisplay = new Date(date + 'T00:00:00').toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric'
+          });
+
+          showSuccess(`${employeeName || 'Employee'}: ${status} on ${dateDisplay}`);
 
           // Reload to update payroll data
           await loadAttendance();
         } else {
-          if (typeof window.showSnackbar === 'function') {
-            window.showSnackbar(result.message || 'Failed to update attendance', 'error');
-          }
+          showError(result.message || 'Failed to update attendance');
           await loadAttendance();
         }
       } catch (error) {
         console.error('Error updating attendance:', error);
-        if (typeof window.showSnackbar === 'function') {
-          window.showSnackbar('An error occurred while updating attendance', 'error');
-        }
+        showError('An error occurred while updating attendance');
         await loadAttendance();
       }
     }
@@ -422,6 +590,14 @@
     window.getLatestPayrollData = function() {
       return latestPayrollData;
     };
+    window.showSnackbar = showSnackbar;
+    window.showSuccess = showSuccess;
+    window.showError = showError;
+    window.showWarning = showWarning;
+    window.showInfo = showInfo;
+
+    // ========== INITIALIZE ==========
+    initializeModal();
 
     // ========== INITIAL LOAD ==========
     if (currentEmployeeId) {
