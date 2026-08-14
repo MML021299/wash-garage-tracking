@@ -312,6 +312,11 @@
         <i class="bi bi-people"></i>
         Users Management
       </a>
+
+      <a href="/payroll" class="nav-item <?php echo ($currentPage ?? '') === 'payroll' ? 'active' : ''; ?>" data-page="payroll">
+        <i class="bi bi-wallet2"></i>
+        Payroll
+      </a>
     <?php endif; ?>
   </nav>
 

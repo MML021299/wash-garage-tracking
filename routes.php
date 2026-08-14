@@ -16,6 +16,10 @@ $router->post('/transactions/update', '/transactions/update.php')->only('auth');
 $router->post('/transactions/delete', '/transactions/delete.php')->only('admin');
 $router->get('/transactions/export', '/transactions/export.php')->only('auth');
 
+$router->get('/payroll', '/payroll/index.php')->only('admin');
+$router->post('/payroll/employee-add', '/payroll/employee-add.php')->only('admin');
+$router->post('/payroll/attendance-update', '/payroll/attendance-update.php')->only('admin');
+
 $router->post('/services/create', '/services/create.php')->only('auth');
 $router->post('/services/delete', '/services/delete.php')->only('auth');
 
